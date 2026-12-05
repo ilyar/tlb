@@ -3,8 +3,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const source = 'https://api.github.com/repos/ilyar/ilyar/contents/ilyar.svg?ref=main';
 const url = new URL(source);
 url.searchParams.set('build', String(Date.now()));
+const headers = { Accept: 'application/vnd.github+json' };
+if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 const response = await fetch(url, {
-    headers: { Accept: 'application/vnd.github+json' },
+    headers,
     cache: 'no-store',
     signal: AbortSignal.timeout(30000),
 });
