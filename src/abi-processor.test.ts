@@ -129,7 +129,7 @@ test('retains the selected ABI root when editing Data and reading the next cell'
     expect(processor.updateData('{"$":"Counter","value":"44"}').success).toBe(true);
 });
 
-test('decodes an ABI with a wide enum even when the optional TL-B export is unavailable', async () => {
+test('round-trips an ABI and exports TL-B when an unsupported enum is unused', async () => {
     const abi = counter();
     abi.unique_types.push({ kind: 'EnumRef', enum_name: 'Wide' });
     abi.declarations.push({
@@ -142,6 +142,6 @@ test('decodes an ABI with a wide enum even when the optional TL-B export is unav
     const processor = new AbiProcessor(JSON.stringify(abi));
     const cell = beginCell().storeUint(42, 8).endCell();
     expect(roundtrip(processor, cell)).toEqual({ $: 'Counter', value: '42' });
-    await expect(processor.toTLB()).rejects.toThrow();
+    await expect(processor.toTLB()).resolves.toBe('_#_ value:uint8 = Counter;');
     expect(roundtrip(processor, cell)).toEqual({ $: 'Counter', value: '42' });
 });
