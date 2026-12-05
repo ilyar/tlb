@@ -306,3 +306,39 @@ test('folds only unique_types on ABI load and preserves the full document when c
     await expect(editor.locator('.cm-foldPlaceholder')).toHaveCount(1);
     await expect(page.locator('#boc')).toHaveValue(boc);
 });
+
+for (const format of ['TLB', 'Tolk ABI']) {
+    test(`shows typed Share fields and preserves discriminators in ${format} forms`, async ({ page }) => {
+        await page.goto('./#tlb-share');
+        if (format === 'Tolk ABI') await page.getByRole('tab', { name: format, exact: true }).click();
+        const form = page.locator('#data-form');
+        await expect(form.locator(':scope > fieldset > legend')).toHaveText('Share');
+        await expect(form.getByRole('group', { name: 'schema: Schema', exact: true })).toBeVisible();
+        await expect(form.getByRole('group', { name: 'payload: Payload', exact: true })).toBeVisible();
+        const abi = format === 'Tolk ABI';
+        await form.getByLabel('schema type').selectOption({ label: abi ? 'Schema_abi' : 'abi' });
+        await form
+            .getByRole('group', { name: 'schema: Schema', exact: true })
+            .getByLabel('data', { exact: true })
+            .fill('{}');
+        await form.getByLabel('payload type').selectOption({ label: abi ? 'Payload_boc' : 'boc' });
+        await expect(page.locator('#data-error')).toBeEmpty();
+        await expect(form.getByRole('button', { name: 'Add value' })).toHaveCount(0);
+        await expect(
+            form.getByRole('group', { name: 'payload: Payload', exact: true }).getByLabel('data', { exact: true }),
+        ).not.toHaveValue('');
+        await form.getByLabel('value type').selectOption({ label: abi ? 'Boc_hex' : 'hex' });
+        await form
+            .getByRole('group', { name: 'payload: Payload', exact: true })
+            .getByLabel('data', { exact: true })
+            .fill('unfinished');
+        await expect(page.locator('#data-error')).toBeEmpty();
+        await expect(page.locator('#boc')).not.toHaveValue('');
+        await page.getByRole('tab', { name: 'JSON', exact: true }).click();
+        const value = JSON.parse(await page.locator('#data').innerText());
+        const key = abi ? '$' : 'kind';
+        expect(value[key]).toBe('Share');
+        expect(value.schema[key]).toBe('Schema_abi');
+        expect(value.payload.value[key]).toBe('Boc_hex');
+    });
+}

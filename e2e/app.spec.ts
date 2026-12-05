@@ -672,10 +672,10 @@ test('edits Data through the default form and copies its JSON', async ({ page })
 test('switches nested constructors and follows the selected root in the Data form', async ({ page }) => {
     await page.goto('./#tlb-share');
     const form = page.locator('#data-form');
-    await form.getByLabel('payload type').selectOption({ label: 'Payload_boc' });
-    await form.getByLabel('value type').selectOption({ label: 'Boc_hex' });
+    await form.getByLabel('payload type').selectOption({ label: 'boc' });
+    await form.getByLabel('value type').selectOption({ label: 'hex' });
     await form
-        .getByRole('group', { name: 'payload', exact: true })
+        .getByRole('group', { name: 'payload: Payload', exact: true })
         .first()
         .getByLabel('data', { exact: true })
         .fill('unfinished');

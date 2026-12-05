@@ -1,4 +1,6 @@
-import type { JSONSchemaObject as Schema } from '@ton-community/tlb-runtime';
+import { Cell } from '@ton/core';
+
+import type { FormSchema as Schema } from './form-schema';
 
 // Preserve unfinished JSON inside a structured field when switching tabs or copying Data.
 class JsonDraft {
@@ -36,28 +38,43 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
     let data: Value | undefined = text.trim() ? JSON.parse(text) : undefined;
     const resolve = (node: Schema): Schema => {
         const ref = node.$ref ?? node.allOf?.[0]?.$ref;
-        return ref ? (schema.definitions?.[ref.slice('#/definitions/'.length)] ?? {}) : node;
+        return ref
+            ? {
+                  ...schema.definitions?.[ref.slice('#/definitions/'.length)],
+                  ...Object.fromEntries(Object.entries(node).filter(([key]) => key !== '$ref' && key !== 'allOf')),
+              }
+            : node;
     };
 
     function field(source: Schema, value: Value | undefined, name: string, edit: Edit, depth: number): HTMLElement {
         const node = resolve(source);
         const group = document.createElement('fieldset');
         const legend = document.createElement('legend');
-        legend.textContent = name;
+        legend.textContent = depth === 0 ? (node.title ?? name) : node.title ? `${name}: ${node.title}` : name;
         group.append(legend);
         const row = document.createElement('label');
-        row.textContent = name;
+        row.textContent = node.title ? `${name}: ${node.title}` : name;
         const obj = record(value);
         if (node.oneOf && depth < 24 && !obj?.$external) {
             const variants = node.oneOf.map(resolve);
             const select = document.createElement('select');
             select.setAttribute('aria-label', name + ' type');
             for (const [index, variant] of variants.entries()) {
-                select.add(new Option(String(variant.properties?.kind?.const ?? variant.type ?? index), String(index)));
+                select.add(
+                    new Option(
+                        String(
+                            variant.constructorLabel ??
+                                variant.properties?.[variant.discriminator ?? 'kind']?.const ??
+                                variant.type ??
+                                index,
+                        ),
+                        String(index),
+                    ),
+                );
             }
             const selected = variants.findIndex((v) =>
-                v.properties?.kind
-                    ? v.properties.kind.const === obj?.kind
+                v.properties?.[v.discriminator ?? 'kind']
+                    ? v.properties[v.discriminator ?? 'kind'].const === obj?.[v.discriminator ?? 'kind']
                     : v.type === 'null'
                       ? value === null
                       : v.type === 'integer'
@@ -68,7 +85,12 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
             const variant = variants[Number(select.value)];
             select.onchange = () => edit(initial(variants[Number(select.value)]), true);
             group.append(select);
-            if (variant.type !== 'null') group.append(field(variant, value, name, edit, depth + 1));
+            if (variant.type !== 'null') {
+                const body = field(variant, value, name, edit, depth + 1);
+                if (body.tagName === 'FIELDSET')
+                    group.append(...Array.from(body.children).filter((child) => child.tagName !== 'LEGEND'));
+                else group.append(body);
+            }
             return group;
         }
         if (node.properties && depth < 24 && value === undefined && depth > 0) {
@@ -80,9 +102,12 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
         }
         if (node.properties && depth < 24) {
             let current = { ...obj };
-            const kind = node.properties.kind?.const;
-            if (kind !== undefined) current.kind = kind;
-            legend.textContent = depth === 0 && typeof kind === 'string' ? kind : name;
+            const discriminator = node.discriminator ?? 'kind';
+            const kind = node.properties[discriminator]?.const;
+            if (kind !== undefined) current[discriminator] = kind;
+            if (depth === 0 && !node.title && typeof kind === 'string') legend.textContent = kind;
+            if (depth > 0 && node.constructorLabel && node.title && node.constructorLabel !== node.title)
+                legend.textContent += ` · ${node.constructorLabel}`;
             for (const [key, child] of Object.entries(node.properties)) {
                 if (child.const !== undefined) {
                     current[key] = child.const;
@@ -125,7 +150,7 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
             row.prepend(input);
         } else if (node.type === 'integer' || node.type === 'string' || wrapper) {
             const input =
-                node.type === 'string' && source.description?.includes('SnakeString')
+                node.type === 'string' && node.description?.includes('SnakeString')
                     ? document.createElement('textarea')
                     : document.createElement('input');
             if (input instanceof HTMLInputElement && node.type === 'integer') {
@@ -134,6 +159,7 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
                 if (node.maximum !== undefined) input.max = String(node.maximum);
             }
             if (input instanceof HTMLInputElement && node.pattern) input.pattern = node.pattern;
+            input.setAttribute('aria-label', name);
             input.value = scalar == null ? '' : String(scalar);
             input.oninput = () => {
                 if (wrapper) edit({ [wrapper]: input.value });
@@ -147,6 +173,7 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
             const input = document.createElement('textarea');
             input.value =
                 value instanceof JsonDraft ? value.text : value === undefined ? '' : JSON.stringify(value, null, 2);
+            input.setAttribute('aria-label', name);
             input.placeholder = 'JSON';
             input.oninput = () => {
                 try {
@@ -163,12 +190,24 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
         return row;
     }
 
-    function initial(node: Schema): Value {
-        if (node.properties?.kind?.const !== undefined) return { kind: node.properties.kind.const };
+    function initial(source: Schema, depth = 0): Value {
+        const node = resolve(source);
+        if (node.const !== undefined) return node.const;
+        if (depth >= 24) return null;
+        if (node.oneOf?.length) return initial(node.oneOf[0], depth + 1);
+        if (node['x-tlb-type'] === 'Cell') return { $cell: Cell.EMPTY.toBoc().toString('base64') };
+        if (node.properties) {
+            return Object.fromEntries(
+                Object.entries(node.properties)
+                    .filter(([key, child]) => child.const !== undefined || node.required?.includes(key))
+                    .map(([key, child]) => [key, initial(child, depth + 1)]),
+            );
+        }
         if (node.type === 'object') return {};
         if (node.type === 'array') return [];
         if (node.type === 'boolean') return false;
-        if (node.type === 'integer') return 0;
+        if (node.type === 'integer') return Math.max(0, node.minimum ?? 0);
+        if (node.pattern === '^-?[0-9]+$') return '0';
         return node.type === 'null' ? null : '';
     }
 

@@ -5,6 +5,7 @@ import '@ton-community/tlb-runtime/type-export.js';
 
 import type { AbiProcessor } from './abi-processor';
 import { renderDataForm } from './editor/data-form';
+import { tlbFormSchema } from './editor/form-schema';
 import catalog from '../data/samples.json';
 import { CellProcessor, defaultBoc, defaultSchema } from './cell-processor';
 import { Focus, type CellData } from './processor-types';
@@ -236,7 +237,7 @@ export class App {
             const schema =
                 this.processor instanceof CellProcessor
                     ? this.processor.compiled.success
-                        ? this.processor.compiled.value.toJSONSchema(this.typeOptions)
+                        ? tlbFormSchema(this.processor.compiled.value, this.typeOptions)
                         : {}
                     : this.processor.formSchema();
             renderDataForm(this.form, schema, text, (value) => {

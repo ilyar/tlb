@@ -7,10 +7,12 @@ import {
     generateTypeScriptFileForContract,
     type ContractABI,
 } from '@ton/tolk-abi-to-typescript';
-import type { JSONSchemaObject, Result } from '@ton-community/tlb-runtime';
+import type { Result } from '@ton-community/tlb-runtime';
 
 import { DataFormat, type CellData, type DecodeChoice } from './processor-types';
 import { readBocRoots } from './boc';
+import { abiFormSchema } from './editor/abi-form-schema';
+import type { FormSchema } from './editor/form-schema';
 
 class HydrationLimitError extends Error {}
 
@@ -257,21 +259,8 @@ export class AbiProcessor {
         });
     }
 
-    formSchema(): JSONSchemaObject {
-        const walk = (v: unknown): JSONSchemaObject => {
-            if (v === null) return { type: 'null' };
-            if (Array.isArray(v)) return { type: 'array' };
-            if (typeof v === 'object')
-                return {
-                    type: 'object',
-                    required: Object.keys(v!),
-                    properties: Object.fromEntries(
-                        Object.entries(v!).map(([k, item]) => [k, k === '$' ? { const: item } : walk(item)]),
-                    ),
-                };
-            return { type: typeof v === 'boolean' ? 'boolean' : typeof v === 'number' ? 'integer' : 'string' };
-        };
-        return walk(JSON.parse(this.data));
+    formSchema(): FormSchema {
+        return this.selectedType === undefined ? {} : abiFormSchema(this.ctx, this.selectedType);
     }
 
     async toTLB(): Promise<string> {
