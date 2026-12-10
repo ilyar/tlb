@@ -310,6 +310,7 @@ test('reads a share envelope pasted into BoC using the documented schema', async
     const picker = page.getByRole('combobox', { name: 'Sample schemas' });
     await expect(picker.locator('optgroup[label="Usecase"] option')).toHaveText([
         'TLB Share',
+        'Time for meet',
         'Inline SnakeString',
         'Referenced SnakeString',
         'Tolk ABI counter',
