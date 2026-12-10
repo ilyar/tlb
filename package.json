@@ -9,7 +9,7 @@
   "scripts": {
     "postinstall": "node script/install-tlbc.mjs && node script/install-hooks.mjs",
     "gen:type": "node script/type-by-schema.mjs src/share/tlb/share.tlb",
-    "lint": "bun run lint:samples && eslint . --max-warnings 0",
+    "lint": "bun run lint:samples && bun run check:share-abi && eslint . --max-warnings 0",
     "lint:samples": "ajv validate --spec=draft2020 --strict=true -s data/schema.json -d data/samples.json",
     "optimize:svg": "git ls-files -co --exclude-per-directory=.gitignore --deduplicate -z -- '*.svg' | xargs -0 svgo --pretty --indent 2 --eol lf --final-newline",
     "lint:fix": "bun run optimize:svg && bun run lint:samples && eslint . --max-warnings 0 --fix",
@@ -25,7 +25,9 @@
     "dev": "node script/install-signature.mjs && vite --host 127.0.0.1 --logLevel info --clearScreen false",
     "build": "node script/install-signature.mjs && bun run optimize:svg && tsc && vite build --mode production && node script/render-preview.mjs",
     "release": "gh workflow run release.yml --ref main",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen:share-abi": "node script/share-abi.mjs",
+    "check:share-abi": "node script/share-abi.mjs --check"
   },
   "devDependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -43,6 +45,7 @@
     "@ton/core": "^0.63.1",
     "@ton/crypto": "^3.3.0",
     "@ton/tolk-abi-to-typescript": "^0.5.0",
+    "@ton/tolk-js": "1.5.0",
     "@ton/toolchain": "the-ton-tech/toolchain#v1",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.19.4",

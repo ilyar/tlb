@@ -91,6 +91,17 @@ For another schema, use the [generator](script/type-by-schema.mjs), which writes
 node script/type-by-schema.mjs path/to/schema.tlb
 ```
 
+## Share ABI
+
+Edit [share.tolk](src/share/tolk/share.tolk), then regenerate its ABI with the pinned Tolk compiler:
+
+```bash
+bun run gen:share-abi
+bun run check:share-abi
+```
+
+Commit the source and generated `share.abi.json` together, `bun qa` checks that they match and that both Share codecs produce the same cells
+
 ## Build and deploy
 
 ### WASM compiler

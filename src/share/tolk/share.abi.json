@@ -3,6 +3,46 @@
   "contract_name": "Share",
   "unique_types": [
     {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
       "kind": "StructRef",
       "struct_name": "Share"
     },
@@ -11,31 +51,39 @@
       "alias_name": "Schema"
     },
     {
+      "kind": "StructRef",
+      "struct_name": "Schema_tlb"
+    },
+    {
       "kind": "string"
     },
     {
-      "kind": "AliasRef",
-      "alias_name": "Payload"
+      "kind": "StructRef",
+      "struct_name": "Schema_abi"
     },
     {
       "kind": "union",
       "variants": [
         {
-          "variant_ty_idx": 5,
-          "prefix_num": 0,
-          "prefix_len": 2
-        },
-        {
-          "variant_ty_idx": 6,
+          "variant_ty_idx": 14,
           "prefix_num": 1,
-          "prefix_len": 2
+          "prefix_len": 2,
+          "stack_type_id": 129,
+          "stack_width": 1
         },
         {
-          "variant_ty_idx": 7,
+          "variant_ty_idx": 16,
           "prefix_num": 2,
-          "prefix_len": 2
+          "prefix_len": 2,
+          "stack_type_id": 130,
+          "stack_width": 1
         }
-      ]
+      ],
+      "stack_width": 2
+    },
+    {
+      "kind": "AliasRef",
+      "alias_name": "Payload"
     },
     {
       "kind": "StructRef",
@@ -46,38 +94,40 @@
       "struct_name": "Payload_boc"
     },
     {
-      "kind": "StructRef",
-      "struct_name": "Payload_data"
-    },
-    {
       "kind": "AliasRef",
       "alias_name": "Boc"
-    },
-    {
-      "kind": "union",
-      "variants": [
-        {
-          "variant_ty_idx": 10,
-          "prefix_num": 1,
-          "prefix_len": 2
-        },
-        {
-          "variant_ty_idx": 12,
-          "prefix_num": 2,
-          "prefix_len": 2
-        }
-      ]
     },
     {
       "kind": "StructRef",
       "struct_name": "Boc_cell"
     },
     {
-      "kind": "cell"
+      "kind": "StructRef",
+      "struct_name": "Boc_hex"
+    },
+    {
+      "kind": "union",
+      "variants": [
+        {
+          "variant_ty_idx": 22,
+          "prefix_num": 1,
+          "prefix_len": 2,
+          "stack_type_id": 132,
+          "stack_width": 1
+        },
+        {
+          "variant_ty_idx": 23,
+          "prefix_num": 2,
+          "prefix_len": 2,
+          "stack_type_id": 133,
+          "stack_width": 1
+        }
+      ],
+      "stack_width": 2
     },
     {
       "kind": "StructRef",
-      "struct_name": "Boc_hex"
+      "struct_name": "Payload_data"
     },
     {
       "kind": "StructRef",
@@ -87,56 +137,37 @@
       "kind": "union",
       "variants": [
         {
-          "variant_ty_idx": 15,
-          "prefix_num": 1,
-          "prefix_len": 2
+          "variant_ty_idx": 19,
+          "prefix_num": 0,
+          "prefix_len": 2,
+          "stack_type_id": 131,
+          "stack_width": 0
         },
         {
-          "variant_ty_idx": 16,
+          "variant_ty_idx": 20,
+          "prefix_num": 1,
+          "prefix_len": 2,
+          "stack_type_id": 134,
+          "stack_width": 2
+        },
+        {
+          "variant_ty_idx": 25,
           "prefix_num": 2,
-          "prefix_len": 2
+          "prefix_len": 2,
+          "stack_type_id": 135,
+          "stack_width": 1
         }
-      ]
-    },
-    {
-      "kind": "StructRef",
-      "struct_name": "Schema_tlb"
-    },
-    {
-      "kind": "StructRef",
-      "struct_name": "Schema_abi"
+      ],
+      "stack_width": 3
     }
   ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
   "declarations": [
     {
       "kind": "struct",
-      "name": "Share",
-      "ty_idx": 0,
-      "prefix": {
-        "prefix_num": 1,
-        "prefix_len": 8
-      },
-      "fields": [
-        {
-          "name": "schema",
-          "ty_idx": 1
-        },
-        {
-          "name": "payload",
-          "ty_idx": 3
-        }
-      ]
-    },
-    {
-      "kind": "alias",
-      "name": "Schema",
-      "ty_idx": 1,
-      "target_ty_idx": 14
-    },
-    {
-      "kind": "struct",
       "name": "Schema_tlb",
-      "ty_idx": 15,
+      "ty_idx": 14,
       "prefix": {
         "prefix_num": 1,
         "prefix_len": 2
@@ -144,7 +175,7 @@
       "fields": [
         {
           "name": "data",
-          "ty_idx": 2
+          "ty_idx": 15
         }
       ]
     },
@@ -159,14 +190,20 @@
       "fields": [
         {
           "name": "data",
-          "ty_idx": 2
+          "ty_idx": 15
         }
       ]
     },
     {
+      "kind": "alias",
+      "name": "Schema",
+      "ty_idx": 13,
+      "target_ty_idx": 17
+    },
+    {
       "kind": "struct",
       "name": "Data",
-      "ty_idx": 13,
+      "ty_idx": 26,
       "prefix": {
         "prefix_num": 1,
         "prefix_len": 2
@@ -174,14 +211,14 @@
       "fields": [
         {
           "name": "data",
-          "ty_idx": 2
+          "ty_idx": 15
         }
       ]
     },
     {
       "kind": "struct",
       "name": "Boc_cell",
-      "ty_idx": 10,
+      "ty_idx": 22,
       "prefix": {
         "prefix_num": 1,
         "prefix_len": 2
@@ -189,14 +226,14 @@
       "fields": [
         {
           "name": "data",
-          "ty_idx": 11
+          "ty_idx": 3
         }
       ]
     },
     {
       "kind": "struct",
       "name": "Boc_hex",
-      "ty_idx": 12,
+      "ty_idx": 23,
       "prefix": {
         "prefix_num": 2,
         "prefix_len": 2
@@ -204,14 +241,20 @@
       "fields": [
         {
           "name": "data",
-          "ty_idx": 2
+          "ty_idx": 15
         }
       ]
     },
     {
+      "kind": "alias",
+      "name": "Boc",
+      "ty_idx": 21,
+      "target_ty_idx": 24
+    },
+    {
       "kind": "struct",
       "name": "Payload_none",
-      "ty_idx": 5,
+      "ty_idx": 19,
       "prefix": {
         "prefix_num": 0,
         "prefix_len": 2
@@ -221,7 +264,7 @@
     {
       "kind": "struct",
       "name": "Payload_boc",
-      "ty_idx": 6,
+      "ty_idx": 20,
       "prefix": {
         "prefix_num": 1,
         "prefix_len": 2
@@ -229,14 +272,14 @@
       "fields": [
         {
           "name": "value",
-          "ty_idx": 8
+          "ty_idx": 21
         }
       ]
     },
     {
       "kind": "struct",
       "name": "Payload_data",
-      "ty_idx": 7,
+      "ty_idx": 25,
       "prefix": {
         "prefix_num": 2,
         "prefix_len": 2
@@ -244,25 +287,38 @@
       "fields": [
         {
           "name": "value",
-          "ty_idx": 13
+          "ty_idx": 26
         }
       ]
     },
     {
       "kind": "alias",
-      "name": "Boc",
-      "ty_idx": 8,
-      "target_ty_idx": 9
+      "name": "Payload",
+      "ty_idx": 18,
+      "target_ty_idx": 27
     },
     {
-      "kind": "alias",
-      "name": "Payload",
-      "ty_idx": 3,
-      "target_ty_idx": 4
+      "kind": "struct",
+      "name": "Share",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1,
+        "prefix_len": 8
+      },
+      "fields": [
+        {
+          "name": "schema",
+          "ty_idx": 13
+        },
+        {
+          "name": "payload",
+          "ty_idx": 18
+        }
+      ]
     }
   ],
   "storage": {
-    "storage_ty_idx": 0
+    "storage_ty_idx": 12
   },
   "incoming_messages": [],
   "incoming_external": [],
@@ -270,8 +326,6 @@
   "emitted_events": [],
   "get_methods": [],
   "thrown_errors": [],
-  "struct_instantiations": [],
-  "alias_instantiations": [],
-  "compiler_name": "",
-  "compiler_version": ""
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
 }

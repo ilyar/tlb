@@ -1,2 +1,10 @@
 #!/bin/sh
+# GUI clients may run hooks without the shell profile that puts Bun and Node on PATH
+command -v bun >/dev/null 2>&1 || PATH="${BUN_INSTALL:-$HOME/.bun}/bin:$PATH"
+if ! command -v node >/dev/null 2>&1; then
+    NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    # shellcheck source=/dev/null
+    [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh" >/dev/null
+fi
+command -v node >/dev/null 2>&1 || { echo 'pre-commit: node not found on PATH' >&2; exit 1; }
 exec bun qa
