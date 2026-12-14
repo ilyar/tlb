@@ -2,7 +2,7 @@ export function setupColumnDividers() {
     const grid = document.querySelector<HTMLElement>('.fields-container')!;
     const dividers = [...grid.querySelectorAll<HTMLElement>('.column-divider')];
     const columns = ['schema', 'boc', 'data'];
-    const widths = [32, 36, 32];
+    const widths = [30, 30, 40];
     const min = 24;
 
     function update() {

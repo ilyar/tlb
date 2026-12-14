@@ -1,5 +1,6 @@
 import { Cell } from '@ton/core';
 
+import { byteField, integerField } from './formatted-field';
 import type { FormSchema as Schema } from './form-schema';
 
 // Preserve unfinished JSON inside a structured field when switching tabs or copying Data.
@@ -48,6 +49,19 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
 
     function field(source: Schema, value: Value | undefined, name: string, edit: Edit, depth: number): HTMLElement {
         const node = resolve(source);
+        if (node.byteLength !== undefined && (value === undefined || typeof value === 'string'))
+            return byteField(name, node.byteLength, value ?? '', edit);
+        if (
+            node['x-tlb-type'] === 'bigint' &&
+            (value === undefined || typeof value === 'string' || typeof value === 'number')
+        )
+            return integerField(
+                name,
+                node.title ?? node.description ?? 'int',
+                node.bitWidth,
+                String(value ?? ''),
+                edit,
+            );
         const group = document.createElement('fieldset');
         const legend = document.createElement('legend');
         legend.textContent = depth === 0 ? (node.title ?? name) : node.title ? `${name}: ${node.title}` : name;

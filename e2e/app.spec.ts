@@ -470,11 +470,20 @@ test('links TLB and JSON colors and inspects independent BoC structure', async (
 
 test('keeps panel icons centered and separates the schema title from its controls', async ({ page }) => {
     await page.goto('./#tlb-share');
-    for (const width of [1886, 1200, 375]) {
+    for (const width of [1886, 1280, 1200, 1101, 375]) {
         await page.setViewportSize({ width, height: 900 });
         const title = (await page.locator('#schema-label').boundingBox())!;
         const tabs = (await page.locator('#schema-tabs').boundingBox())!;
         expect(tabs.y >= title.y + title.height || tabs.x >= title.x + title.width + 10).toBe(true);
+        const picker = (await page.locator('#docs-sample').boundingBox())!;
+        const share = (await page.locator('#share-schema').boundingBox())!;
+        expect(picker.y >= share.y + share.height || picker.x + picker.width <= share.x).toBe(true);
+        if (width > 1100) {
+            const editors = await page
+                .locator('#schema-editor, #boc, #data-form')
+                .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+            expect(new Set(editors).size).toBe(1);
+        }
         for (const selector of ['#schema-label', '#fift-title', '#type-panel > summary']) {
             const heading = page.locator(selector);
             const box = (await heading.boundingBox())!;
@@ -973,4 +982,147 @@ test('shares the active schema tab after switching formats', async ({ page }) =>
             expect(slice.loadRef().beginParse().loadStringTail()).toBe(source);
         }
     }
+});
+
+test('edits ByteChain fields as hex or Base64 without changing the original bytes', async ({ page }) => {
+    await page.goto('./#mldsa44');
+    const form = page.locator('#data-form');
+    const signature = form.getByRole('textbox', { name: 'signature', exact: true });
+    const format = form.getByRole('combobox', { name: 'signature format' });
+    const boc = page.locator('#boc');
+    await expect(signature).toHaveValue(/^e5c993b8[0-9a-f]{4832}$/);
+    await expect(form).toContainText('2420 of 2420 bytes · 20 cells');
+    await expect(form).toContainText('1312 of 1312 bytes · 11 cells');
+    const original = Cell.fromBase64(await boc.inputValue());
+    const hex = await signature.inputValue();
+    const base64 = Buffer.from(hex, 'hex').toString('base64');
+    await format.selectOption('base64');
+    await expect(signature).toHaveValue(base64);
+    await signature.fill('!');
+    await expect(boc).toHaveValue('');
+    await expect(form).toContainText('Invalid Base64');
+    await page.getByRole('tab', { name: 'JSON', exact: true }).click();
+    await page.getByRole('tab', { name: 'Form', exact: true }).click();
+    await expect(format).toHaveValue('base64');
+    await expect(signature).toHaveValue('!');
+    await signature.fill(base64);
+    await expect(boc).not.toHaveValue('');
+    expect(Cell.fromBase64(await boc.inputValue()).equals(original)).toBe(true);
+    await format.selectOption('hex');
+    await expect(signature).toHaveValue(hex);
+    await signature.fill(hex.slice(2));
+    await expect(form).toContainText('2419 of 2420 bytes');
+    await expect(boc).toHaveValue('');
+    await signature.fill('00' + hex.slice(2));
+    await expect(boc).not.toHaveValue('');
+    expect(
+        Cell.fromBase64(await boc.inputValue())
+            .refs[0].beginParse()
+            .loadUint(8),
+    ).toBe(0);
+    await page.getByRole('tab', { name: 'JSON', exact: true }).click();
+    await expect(page.locator('#data')).toContainText('"signature": "00c993b8');
+});
+
+test('displays the ML-DSA-44 hash in hex and preserves its decimal JSON value', async ({ page }) => {
+    await page.goto('./#mldsa44');
+    const form = page.locator('#data-form');
+    const format = form.getByLabel('hash format');
+    const hash = form.getByLabel('hash', { exact: true });
+    const boc = page.locator('#boc');
+    await expect(format).toHaveValue('hex');
+    const original = await boc.inputValue();
+    const decimal = Cell.fromBase64(original).beginParse().loadUintBig(256).toString();
+    const hex = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
+    await expect(hash).toHaveValue(hex);
+    await expect.poll(() => hash.evaluate((field) => field.scrollWidth <= field.clientWidth)).toBe(true);
+    await format.selectOption('decimal');
+    await expect(hash).toHaveValue(decimal);
+    await format.selectOption('hex');
+    await expect(hash).toHaveValue(hex);
+    await expect(boc).toHaveValue(original);
+    await hash.fill('2a');
+    await hash.blur();
+    await expect(hash).toHaveValue('2a'.padStart(64, '0'));
+    await format.selectOption('decimal');
+    await expect(hash).toHaveValue('42');
+    await page.getByRole('tab', { name: 'JSON', exact: true }).click();
+    await expect(page.locator('#data')).toContainText('"hash": "42"');
+    await page.getByRole('tab', { name: 'Form', exact: true }).click();
+    await format.selectOption('decimal');
+    const max = 2n ** 256n - 1n;
+    await hash.fill(max.toString());
+    await format.selectOption('hex');
+    await expect(hash).toHaveValue('f'.repeat(64));
+    expect(
+        Cell.fromBase64(await boc.inputValue())
+            .beginParse()
+            .loadUintBig(256),
+    ).toBe(max);
+    await hash.fill('g');
+    await expect(boc).toHaveValue('');
+    await hash.fill(hex);
+    expect(Cell.fromBase64(await boc.inputValue()).equals(Cell.fromBase64(original))).toBe(true);
+});
+
+test('defaults to decimal for other wide integers', async ({ page }) => {
+    const sample = catalog.find(({ id }) => id === 'mldsa44')!;
+    await openBoc(page, (sample.schema as string).replace('hash:uint256', 'value:uint256'), sample.boc);
+    await page.getByRole('tab', { name: 'Form', exact: true }).click();
+    const form = page.locator('#data-form');
+    const format = form.getByLabel('value format');
+    const value = form.getByLabel('value', { exact: true });
+    await expect(format).toHaveValue('decimal');
+    await expect(value).toHaveValue(Cell.fromBase64(sample.boc).beginParse().loadUintBig(256).toString());
+    await value.fill('0');
+    await format.selectOption('hex');
+    await expect(value).toHaveValue('0'.repeat(64));
+});
+
+test('keeps invalid integer drafts without encoding zero or inferring the base', async ({ page }) => {
+    await page.goto('./#mldsa44');
+    const form = page.locator('#data-form');
+    const format = form.getByLabel('hash format');
+    const hash = form.getByLabel('hash', { exact: true });
+    const boc = page.locator('#boc');
+    await expect(format).toHaveValue('hex');
+    await hash.fill('');
+    await expect(boc).toHaveValue('');
+    await format.selectOption('decimal');
+    await expect(hash).toHaveValue('');
+    await hash.fill('0x10');
+    await expect(boc).toHaveValue('');
+    await page.getByRole('tab', { name: 'JSON', exact: true }).click();
+    await page.getByRole('tab', { name: 'Form', exact: true }).click();
+    await expect(format).toHaveValue('decimal');
+    await expect(hash).toHaveValue('0x10');
+    await hash.fill((2n ** 256n).toString());
+    await expect(boc).toHaveValue('');
+    await hash.fill('16');
+    await expect(boc).not.toHaveValue('');
+    await format.selectOption('hex');
+    await expect(hash).toHaveValue('10'.padStart(64, '0'));
+});
+
+test('preserves signed integers and keeps the mobile form within the viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    const sample = catalog.find(({ id }) => id === 'mldsa44')!;
+    await openBoc(page, (sample.schema as string).replace('hash:uint256', 'amount:int256'), sample.boc);
+    await page.getByRole('tab', { name: 'Form', exact: true }).click();
+    const form = page.locator('#data-form');
+    const format = form.getByLabel('amount format');
+    const amount = form.getByLabel('amount', { exact: true });
+    const min = -(2n ** 255n);
+    await amount.fill(min.toString());
+    await format.selectOption('hex');
+    await expect(amount).toHaveValue('-8' + '0'.repeat(63));
+    await format.selectOption('decimal');
+    await expect(amount).toHaveValue(min.toString());
+    expect(
+        Cell.fromBase64(await page.locator('#boc').inputValue())
+            .beginParse()
+            .loadIntBig(256),
+    ).toBe(min);
+    expect(await form.evaluate((field) => field.scrollWidth <= field.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

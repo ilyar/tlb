@@ -1,7 +1,11 @@
 import type { JSONSchemaObject, TLBRuntime, TypeExportOptions } from '@ton-community/tlb-runtime';
 import { resolveTypeGraph } from '@ton-community/tlb-runtime/dist/type-graph';
 
+import { byteChainFields } from '../byte-chain';
+
 export interface FormSchema extends JSONSchemaObject {
+    byteLength?: number;
+    bitWidth?: number;
     constructorLabel?: string;
     discriminator?: 'kind' | '$';
     properties?: Record<string, FormSchema>;
@@ -13,6 +17,7 @@ export interface FormSchema extends JSONSchemaObject {
 
 export function tlbFormSchema<T>(runtime: TLBRuntime<T>, options: TypeExportOptions): FormSchema {
     const schema: FormSchema = runtime.toJSONSchema(options);
+    const chains = byteChainFields(runtime);
     const graph = resolveTypeGraph(runtime.getTypes(), runtime.lastTypeName, options, runtime.config.autoText);
     for (const [name, type] of graph.types) {
         const node = schema.definitions?.[name];
@@ -27,7 +32,13 @@ export function tlbFormSchema<T>(runtime: TLBRuntime<T>, options: TypeExportOpti
             variant.discriminator = 'kind';
             for (const field of source.fields) {
                 const property = variant.properties?.[field.name];
-                if (property) property.title = field.tlbType.replace(/^\^/, '');
+                const size = source.kind && chains.get(source.kind)?.get(field.name);
+                if (typeof size === 'number' && variant.properties) {
+                    variant.properties[field.name] = { title: 'ByteChain ' + size, type: 'string', byteLength: size };
+                } else if (property) {
+                    property.title = field.tlbType.replace(/^\^/, '');
+                    if (field.type.kind === 'bigint') property.bitWidth = field.type.bitWidth;
+                }
             }
         }
     }

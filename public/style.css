@@ -68,7 +68,7 @@ h1 a:hover {
 }
 .fields-container {
     display: grid;
-    grid-template-columns: minmax(0, var(--schema-width, 32fr)) 12px minmax(0, var(--boc-width, 36fr)) 12px minmax(0, var(--data-width, 32fr));
+    grid-template-columns: minmax(0, var(--schema-width, 30fr)) 12px minmax(0, var(--boc-width, 30fr)) 12px minmax(0, var(--data-width, 40fr));
     flex: 1;
 }
 .column-divider {
@@ -469,7 +469,14 @@ details[open] > .panel-summary .when-closed {
 }
 #type-panel > .panel-summary { min-height: 32px; }
 .schema-field .panel-actions { justify-self: end; }
-@container (max-width: 315px) {
+@container (min-width: 280px) and (max-width: 360px) {
+    .schema-field > .label-row { column-gap: 10px; }
+    .schema-controls #schema-tabs button { padding-inline: 4px; }
+}
+@container (min-width: 280px) and (max-width: 315px) {
+    #schema-label { font-size: 0; gap: 0; }
+}
+@container (width < 280px) {
     .schema-field > .label-row { grid-template-columns: 1fr auto; }
     .schema-controls { grid-column: 1 / -1; grid-row: 2; }
 }
@@ -664,6 +671,32 @@ details[open] > .panel-summary .when-closed {
     min-height: 5rem;
     resize: vertical;
 }
+#data-form .formatted-field {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--key);
+    font: 13px var(--mono);
+}
+#data-form .integer-field { flex: 0 0 auto; }
+.integer-256 { container-type: inline-size; }
+#data-form .integer-256 input {
+    /* Reserve the input padding and fit 64 hex or 78 decimal digits */
+    font-size: clamp(10px, (100cqi - 22px) / 39, 13px);
+}
+#data-form .integer-256.decimal input {
+    font-size: clamp(10px, (100cqi - 22px) / 48, 13px);
+}
+.formatted-field > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.formatted-field small { color: var(--muted); }
+.formatted-field textarea:invalid + small { color: var(--error); }
 #data-form:has(:invalid), .data-field:has(#data[aria-invalid=true]) #data-form { border-color: var(--error); }
 .data-field > .label-row {
     container-type: inline-size;

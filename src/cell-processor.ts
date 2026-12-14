@@ -1,6 +1,7 @@
 import { beginCell, BitString, Cell, Dictionary, ExternalAddress } from '@ton/core';
 import { TLBRuntime, Result, unwrap, replacer, blockSchema } from '@ton-community/tlb-runtime';
 
+import { byteChainFields, mapByteChains } from './byte-chain';
 import { readBocRoots } from './boc';
 import { CellData, DataFormat, Focus } from './processor-types';
 import { DecodeChoice, decodeChoices, withArguments } from './decode-choices';
@@ -53,6 +54,8 @@ export class CellProcessor {
     private data: string = '{}';
     private runtime: TLBRuntime = unwrap(TLBRuntime.compile(''));
 
+    private byteChains = new Map<string, Map<string, number>>();
+
     compiled: Result<TLBRuntime> = { success: true, value: this.runtime };
 
     constructor(schema: string, boc?: string, data?: string) {
@@ -99,6 +102,7 @@ export class CellProcessor {
             return result;
         }
         this.runtime = result.value;
+        this.byteChains = byteChainFields(this.runtime);
 
         if (focus === Focus.boc) {
             return this.updateBoc(this.boc);
@@ -112,7 +116,20 @@ export class CellProcessor {
         try {
             if (!choice || !this.cell) throw new Error('Select a matching type');
             const value = choice.value ?? withArguments(this.runtime, this.cell, choice, args);
-            this.data = JSON.stringify(value, displayValue, 2);
+            let compacted = false;
+            const text = JSON.stringify(
+                value,
+                (key, item) => {
+                    const mapped = mapByteChains(this.byteChains, item, 'decode');
+                    if (mapped !== item) compacted = true;
+                    return displayValue(key, mapped);
+                },
+                2,
+            );
+            // Check the round trip because exact decoding only checks the root
+            if (compacted && !this.runtime.encodeCell(this.parseData(text)).equals(this.cell))
+                throw new Error('ByteChain conversion would change the original cell');
+            this.data = text;
             return { success: true, value: this.state };
         } catch (error) {
             return { success: false, error: error instanceof Error ? error : new Error('Invalid arguments') };
@@ -155,12 +172,16 @@ export class CellProcessor {
         };
     }
 
+    private parseData(text: string) {
+        return JSON.parse(text, (key, item) => mapByteChains(this.byteChains, readValue(key, item), 'encode'));
+    }
+
     public updateData(newData: string): Result<CellData> {
         this.choices = [];
         this.defaultChoice = -1;
         this.data = newData.trim();
         try {
-            const data = JSON.parse(this.data, readValue);
+            const data = this.parseData(this.data);
             if (!data || typeof data.kind !== 'string' || !data.kind)
                 throw new Error('Data must include a kind from the schema');
             const encoded = this.runtime.encodeCell(data).toBoc();

@@ -22,6 +22,8 @@ To use ABI with a TLB schema, open the original contract ABI in the Tolk ABI tab
 
 ABI integers appear as decimal strings in Data, keep `$` discriminators and any `kind` fields when editing
 
+Edit the signature and public key in the [ML-DSA-44 sample](https://ilyar.github.io/tlb/#mldsa44) as hex or Base64 in Form, use hex without `0x` in JSON
+
 TypeScript export produces types for TLB or a contract wrapper for ABI, other exports use the TLB model
 
 ## Share
