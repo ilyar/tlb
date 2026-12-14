@@ -309,6 +309,7 @@ test('reads a share envelope pasted into BoC using the documented schema', async
     const payload = new URL(page.url()).hash.slice('#share='.length);
     const picker = page.getByRole('combobox', { name: 'Sample schemas' });
     await expect(picker.locator('optgroup[label="Usecase"] option')).toHaveText([
+        'ML-DSA-44 (MLDSA44_CHKSIGNU)',
         'TLB Share',
         'Time for meet',
         'Inline SnakeString',

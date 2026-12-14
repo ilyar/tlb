@@ -52,6 +52,30 @@ describe('documentation samples', () => {
         (left, right) => (left instanceof Address && right instanceof Address ? left.equals(right) : undefined),
     ]);
 
+    it('preserves the ML-DSA-44 vector and its canonical byte chains from TON PR 2671', () => {
+        const sample = samples.find(({ id }) => id === 'mldsa44')!;
+        const root = Cell.fromBase64(sample.boc);
+        expect(root.hash().toString('hex')).toBe('a543d17562c097e44970665cbea848494f3b7358b6f0febe546f1dca011138d0');
+        const input = root.beginParse();
+        expect(input.loadBuffer(32)).toEqual(Buffer.from(Array.from({ length: 32 }, (_, i) => i)));
+
+        // Runtime exact mode checks the root only. TVM consumes every referenced cell exactly.
+        for (const size of [2420, 1312]) {
+            let chunk = input.loadRef().beginParse();
+            let remaining = size;
+            while (remaining > 127) {
+                remaining -= 127;
+                chunk.loadBuffer(127);
+                const next = chunk.loadRef();
+                chunk.endParse();
+                chunk = next.beginParse();
+            }
+            chunk.loadBuffer(remaining);
+            chunk.endParse();
+        }
+        input.endParse();
+    });
+
     it.each(samples)('$title decodes and encodes its prepared cell', (sample) => {
         const processor =
             typeof sample.schema === 'string'
