@@ -991,8 +991,8 @@ test('edits ByteChain fields as hex or Base64 without changing the original byte
     const format = form.getByRole('combobox', { name: 'signature format' });
     const boc = page.locator('#boc');
     await expect(signature).toHaveValue(/^e5c993b8[0-9a-f]{4832}$/);
-    await expect(form).toContainText('2420 of 2420 bytes · 20 cells');
-    await expect(form).toContainText('1312 of 1312 bytes · 11 cells');
+    const sizes = form.locator('.formatted-field small');
+    await expect(sizes).toHaveText(['2420 bytes · 20 cells', '1312 bytes · 11 cells']);
     const original = Cell.fromBase64(await boc.inputValue());
     const hex = await signature.inputValue();
     const base64 = Buffer.from(hex, 'hex').toString('base64');
@@ -1011,9 +1011,13 @@ test('edits ByteChain fields as hex or Base64 without changing the original byte
     await format.selectOption('hex');
     await expect(signature).toHaveValue(hex);
     await signature.fill(hex.slice(2));
-    await expect(form).toContainText('2419 of 2420 bytes');
+    await expect(sizes.first()).toHaveText('2419 of 2420 bytes · 20 cells');
+    await expect(boc).toHaveValue('');
+    await signature.fill(hex + '00');
+    await expect(sizes.first()).toHaveText('2421 of 2420 bytes · 20 cells');
     await expect(boc).toHaveValue('');
     await signature.fill('00' + hex.slice(2));
+    await expect(sizes.first()).toHaveText('2420 bytes · 20 cells');
     await expect(boc).not.toHaveValue('');
     expect(
         Cell.fromBase64(await boc.inputValue())

@@ -38,8 +38,9 @@ export function byteField(name: string, size: number, value: string, edit: (hex:
             ? [bytes.toString('base64'), bytes.toString('base64').replace(/=+$/, '')].includes(text)
             : bytes.length * 2 === text.length && !/[^a-f\d]/i.test(text);
         const count = byteChainCells(bytes.length);
+        const length = bytes.length === size ? String(size) : `${bytes.length} of ${size}`;
         status.textContent = valid
-            ? `${bytes.length} of ${size} bytes · ${count} ${count === 1 ? 'cell' : 'cells'}`
+            ? `${length} bytes · ${count} ${count === 1 ? 'cell' : 'cells'}`
             : base64
               ? 'Invalid Base64'
               : 'Enter pairs of hex digits';
