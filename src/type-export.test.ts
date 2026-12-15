@@ -138,28 +138,21 @@ test('keeps the reference Share declarations and playground preset in sync', () 
     }
 });
 
-test('exports the Share discriminators, reference fields and tag widths in each language', () => {
+test('exports Share variants in Python, Go and Kotlin', () => {
     const runtime = runtimeBy(shareSchema);
     const options = { rootType: 'Share' };
-    const tolk = exportTypes(runtime, 'tolk', options);
-    expect(tolk).toContain('struct (0b00000001) Share');
-    expect(tolk).toContain('struct (0b00) PayloadNone');
-    expect(tolk).toContain('type Payload = PayloadNone | PayloadBoc | PayloadData');
-    expect(tolk).toContain('data: string  // ^SnakeString');
-    expect(tolk).toContain(': cell  // ^Cell');
     expect(exportTypes(runtime, 'python', options)).toContain('Payload = Union[PayloadNone, PayloadBoc, PayloadData]');
     expect(exportTypes(runtime, 'go', options)).toContain('func (*PayloadData) isPayload() {}');
     expect(exportTypes(runtime, 'kotlin', options)).toContain('override val kind: String get() = "Payload_data"');
 });
 
-test.each(['tolk', 'python', 'go', 'kotlin'])(
+test.each(['python', 'go', 'kotlin'])(
     '%s exports only the chosen root and specializes its numeric arguments',
     (format) => {
         const runtime = runtimeBy('_ {n:#} x:(## n) = Tree n; _ y:uint1 = Other;');
         const source = exportTypes(runtime, format, { rootType: 'Tree', args: [8] });
         expect(source).toContain('Tree8');
         expect(source).not.toContain('Other');
-        if (format === 'tolk') expect(source).toContain('x: uint8');
     },
 );
 
@@ -168,10 +161,6 @@ test('names fields and variants per language and retains schema keys and kind li
         'message_sent$0 query_id:uint8 queryId:uint8 api_url:uint8 = Message; failed$1 = Message;',
     );
     const options = { rootType: 'Message' };
-    const tolk = exportTypes(runtime, 'tolk', options);
-    expect(tolk).toContain('struct (0b0) MessageSent');
-    expect(tolk).toContain('queryId: uint8');
-    expect(tolk).toContain('queryId2: uint8');
     const go = exportTypes(runtime, 'go', options);
     expect(go).toContain('QueryID int64 `json:"query_id"`');
     expect(go).toContain('QueryID2 int64 `json:"queryId"`');

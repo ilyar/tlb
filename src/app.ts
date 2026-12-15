@@ -315,18 +315,6 @@ export class App {
                 this.copyTypes.disabled = false;
                 return;
             }
-            if (
-                this.schemaTab === 'Tolk' &&
-                format === 'tolk' &&
-                !isAbi(this.tolkField.value) &&
-                this.tolkField.value.trim()
-            ) {
-                const { highlightExport } = await import('./editor/export-highlight');
-                if (revision !== this.typeRevision) return;
-                this.typeOutput.innerHTML = highlightExport(this.tolkField.value, 'tolk');
-                this.copyTypes.disabled = false;
-                return;
-            }
             if (!this.schemaReady && this.schemaUnsupported) {
                 this.typeError.classList.replace('field-error', 'field-notice');
                 this.typeError.textContent = 'Not supported in this format';

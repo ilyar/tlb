@@ -16,17 +16,6 @@ hljs.registerLanguage('func', (hl) => ({
     contains: [hl.COMMENT(';;', '$'), hl.C_NUMBER_MODE],
 }));
 
-hljs.registerLanguage('tolk', (hl) => ({
-    keywords: 'struct type',
-    contains: [
-        hl.C_LINE_COMMENT_MODE,
-        hl.C_BLOCK_COMMENT_MODE,
-        hl.C_NUMBER_MODE,
-        { scope: 'type', match: /\b(?:[A-Z]\w*|(?:u?int|bits)\d*|cell|slice|string|coins|bool|address|dict)\b/ },
-        { scope: 'attr', match: /\b[a-z_]\w*(?=\s*:)/ },
-    ],
-}));
-
 export function highlightExport(source: string, language: string) {
     return hljs.highlight(source, { language }).value;
 }

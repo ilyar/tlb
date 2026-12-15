@@ -8,12 +8,11 @@ import {
 } from '@ton-community/tlb-runtime/dist/type-graph';
 import type { TLBRuntime, TypeExportOptions } from '@ton-community/tlb-runtime';
 
-export type Language = 'swift' | 'func' | 'tolk' | 'python' | 'go' | 'kotlin';
+export type Language = 'swift' | 'func' | 'python' | 'go' | 'kotlin';
 
 const reservedTypes: Record<Language, string> = {
     swift: 'Any Self Bool Int64 UInt64 UInt8 String',
     func: '',
-    tolk: 'Cell RemainingBitsAndRefs',
     python: 'Literal NotRequired TypedDict Union None True False',
     go: '',
     kotlin: 'Any Array Boolean ByteArray Int List Long Map String',
@@ -26,11 +25,6 @@ const goInitialisms = new Set(
 );
 const kotlinKeywords = new Set(
     'as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while'.split(
-        ' ',
-    ),
-);
-const tolkKeywords = new Set(
-    'as asm assert break builtin catch const continue do else enum export false fun global if import infix is lazy match mutate null operator private readonly repeat return self struct throw tolk true try type val var while'.split(
         ' ',
     ),
 );
@@ -82,7 +76,6 @@ export function exportModel<T>(runtime: TLBRuntime<T>, language: Language, optio
     const names = new Map<string, string>();
     const used = new Set(reservedTypes[language].split(' '));
     const imports = new Set<string>();
-    const warnings = new Set<string>();
 
     if (language === 'func') {
         blocks.push(';; See https://docs.ton.org/tolk/from-func/tolk-vs-func');
@@ -179,76 +172,13 @@ export function exportModel<T>(runtime: TLBRuntime<T>, language: Language, optio
         return field.optional ? nullable('swift', type) : type;
     }
 
-    // Inline recursive values cannot inhabit a finite Tolk struct. Preserve the slice
-    // for a custom codec; inserting a cell reference here would change its wire format.
-    function inlineCycle(target: string, owner: string, seen = new Set<string>()): boolean {
-        if (target === owner) return true;
-        if (seen.has(target)) return false;
-        seen.add(target);
-        return (
-            graph.types
-                .get(target)
-                ?.variants.some((v) =>
-                    v.fields.some(
-                        (f) =>
-                            f.type.kind === 'ref' &&
-                            !f.tlbType.startsWith('^') &&
-                            inlineCycle(f.type.target, owner, seen),
-                    ),
-                ) ?? false
-        );
-    }
-
-    function tolkField(field: ResolvedField, owner: string): string {
-        const t = field.type;
-        const raw = field.tlbType;
-        const inner = raw.replace(/^\^/, '');
-        if (t.kind === 'snake' && t.annotation.kind !== 'SnakeString')
-            return t.annotation.placement === 'ref' ? 'cell' : 'RemainingBitsAndRefs';
-        if (raw === '^SnakeString') return 'string';
-        if (raw === 'SnakeString' || raw === 'Cell' || raw === 'Any') return 'RemainingBitsAndRefs';
-        if (raw === '^Cell' || raw === '^Any') return 'cell';
-        let type: string;
-        if (/^(?:u?int|bits)\d+$/.test(inner)) type = inner;
-        else if (t.kind === 'ref' && !raw.startsWith('^') && inlineCycle(t.target, owner)) {
-            warnings.add('Inline recursion through ' + raw + ' requires custom packing.');
-            type = 'slice';
-        } else if (t.kind === 'ref') type = names.get(t.target)!;
-        else if (inner === 'Bool') type = 'bool';
-        else if (inner === 'Coins' || inner === 'Grams') type = 'coins';
-        else if (inner === 'MsgAddressInt') type = 'address';
-        else if (inner === '#') type = 'uint32';
-        else if (t.kind === 'bits' && t.bitLength) type = 'bits' + t.bitLength;
-        else if (t.kind === 'bigint' && t.bitWidth) type = (t.signed ? 'int' : 'uint') + t.bitWidth;
-        else if (t.kind === 'number' && t.max !== undefined && t.min !== undefined && t.max > 0) {
-            type = (t.min < 0 ? 'int' : 'uint') + (Math.ceil(Math.log2(t.max + 1)) + Number(t.min < 0));
-        } else {
-            warnings.add('Custom packing is required for ' + raw + '.');
-            type = 'slice';
-        }
-        if (field.optional) warnings.add('Conditional fields require their TLB presence condition when packing.');
-        return raw.startsWith('^') ? `Cell<${type}>` : type;
-    }
-
-    function record(
-        name: string,
-        fields: ResolvedField[],
-        variant?: ResolvedVariant,
-        parent?: string,
-        prefix = '',
-        owner = name,
-    ) {
+    function record(name: string, fields: ResolvedField[], variant?: ResolvedVariant, parent?: string, owner = name) {
         const usedFields = new Set<string>(
             variant && language === 'go' ? ['Kind'] : variant && language === 'kotlin' ? ['kind'] : [],
         );
         const lines = fields.map((f) => {
-            const base = identifier(words(f.name), language, true);
-            const fieldName = allocate(
-                usedFields,
-                language === 'tolk' && tolkKeywords.has(base) ? base + 'Field' : base,
-            );
+            const fieldName = allocate(usedFields, identifier(words(f.name), language, true));
             if (language === 'swift') return `    let \`${fieldName}\`: ${swiftField(f, owner)}`;
-            if (language === 'tolk') return `    ${fieldName}: ${tolkField(f, owner)}  // ${f.tlbType}`;
             let type = modelField(f.type, name + capitalized(f.name));
             if (language === 'python')
                 return `    ${JSON.stringify(f.name)}: ${f.optional ? 'NotRequired[' + JSON.stringify(type) + ']' : JSON.stringify(type)},`;
@@ -260,7 +190,6 @@ export function exportModel<T>(runtime: TLBRuntime<T>, language: Language, optio
             return source + `    val ${property}: ${type}${f.optional ? ' = null' : ''}`;
         });
         if (language === 'swift') blocks.push(`struct ${name} {\n${lines.join('\n')}\n}`);
-        else if (language === 'tolk') blocks.push(`struct ${prefix}${name} {\n${lines.join('\n')}\n}`);
         else if (language === 'python') {
             if (variant) lines.unshift(`    "kind": Literal[${JSON.stringify(variant.kind)}],`);
             blocks.push(`${name} = TypedDict("${name}", {\n${lines.join('\n')}\n})`);
@@ -280,11 +209,7 @@ export function exportModel<T>(runtime: TLBRuntime<T>, language: Language, optio
 
     function render(t: ResolvedType) {
         const name = names.get(t.name)!;
-        if (language === 'tolk' && t.alias?.kind === 'dictionary') {
-            blocks.push(`type ${name} = dict`);
-            return;
-        }
-        if (t.alias && language !== 'tolk') {
+        if (t.alias) {
             const value =
                 language === 'python' && t.alias.kind === 'dictionary'
                     ? `dict[int, ${JSON.stringify(modelField(t.alias.value, name))}]`
@@ -320,34 +245,14 @@ export function exportModel<T>(runtime: TLBRuntime<T>, language: Language, optio
             const parentWords = words(t.name);
             const hasPrefix = parentWords.every((word, i) => word.toLowerCase() === ctorWords[i]?.toLowerCase());
             const variant = union ? typeName((hasPrefix ? ctorWords : [...parentWords, ...ctorWords]).join('_')) : name;
-            const ctor = runtime
-                .getTypes()
-                .get(t.tlbName.split(' ')[0])
-                ?.constructors.find((c) => c.declaration === v.declaration);
-            let fields = v.fields;
-            let prefix = '';
-            if (language === 'tolk' && ctor) {
-                if (ctor.constraints.length || ctor.fields.some((f) => f.subFields.length))
-                    warnings.add('Check TLB constraints and inline groups before packing.');
-                // The runtime also exposes inferred parameters in decoded objects. These occupy no bits.
-                fields = fields.filter(
-                    (f) => !f.optional || ctor.fields.some((src) => !src.implicit && src.name === f.name),
-                );
-                if (ctor.tag.bitLen)
-                    prefix = '(0b' + BigInt(ctor.tag.binary).toString(2).padStart(ctor.tag.bitLen, '0') + ') ';
-                else if (union) warnings.add('Untagged TLB alternatives require custom packing.');
-            }
-            record(variant, fields, v, union ? name : undefined, prefix, t.name);
+            record(variant, v.fields, v, union ? name : undefined);
             return variant;
         });
         if (union && language === 'python') blocks.push(`${name} = Union[${variants.join(', ')}]`);
-        if (union && language === 'tolk') blocks.push(`type ${name} = ${variants.join(' | ')}`);
     }
     for (const t of graph.types.values()) render(t);
     if (language === 'go')
         blocks.unshift('package models' + (imports.size ? '\n\nimport ' + [...imports].join('\n') : ''));
     if (language === 'python') blocks.unshift('from typing import Literal, NotRequired, TypedDict, Union');
-    if (language === 'tolk' && warnings.size) blocks.unshift([...warnings].map((w) => '// ' + w).join('\n'));
-    if (language === 'tolk') blocks.unshift('// See https://docs.ton.org/tolk/from-func/tolk-vs-tlb');
     return blocks.join('\n\n') + '\n';
 }

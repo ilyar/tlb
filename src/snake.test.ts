@@ -90,10 +90,9 @@ test.each(['SnakeData', 'SnakeBytes'])('keeps a user-defined %s as a constructor
     expect(runtime.decodeCell(cell, { exact: true }).data).toEqual({ kind: name, value: 42 });
 });
 
-test('exports binary chains as hex strings in data models and cell references in Tolk', () => {
+test('exports binary chains as hex strings in Python', () => {
     const runtime = runtimeBy(example('mldsa44').schema);
     expect(exportTypes(runtime, 'python', {})).toContain('"signature": "str"');
-    expect(exportTypes(runtime, 'tolk', {})).toContain('signature: cell');
 });
 
 test('validates exported binary fields with Ajv 8 in strict mode', () => {

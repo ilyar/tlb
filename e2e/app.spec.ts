@@ -708,7 +708,7 @@ test('switches nested constructors and follows the selected root in the Data for
 test('adds generator versions using the comment syntax of each export format', async ({ page }) => {
     await page.goto('./');
     await page.locator('#type-panel summary').click();
-    for (const format of ['typescript', 'swift', 'func', 'tolk', 'python', 'go', 'kotlin']) {
+    for (const format of ['typescript', 'swift', 'func', 'python', 'go', 'kotlin']) {
         await page.locator('#type-format').selectOption(format);
         const runtime = format === 'typescript';
         const version = await page.locator(runtime ? '#runtime-version' : '#playground-version').innerText();
@@ -751,7 +751,7 @@ test('shows and copies TypeScript types and the encode/decode wrapper', async ({
     await expect(page.locator('#type-output')).toContainText('export type Counter');
 });
 
-test('views and copies the four additional type export languages', async ({ page }) => {
+test('views and copies Python, Go and Kotlin types', async ({ page }) => {
     await page.goto('./#tlb-share');
     await expect(page.locator('#data')).toContainText('Payload_data');
     await page.evaluate(() =>
@@ -765,7 +765,6 @@ test('views and copies the four additional type export languages', async ({ page
     );
     await page.locator('#type-panel summary').click();
     for (const [language, declaration] of [
-        ['tolk', 'struct (0b00) PayloadNone'],
         ['python', 'Payload = Union['],
         ['go', 'type Payload interface'],
         ['kotlin', 'sealed interface Payload'],
@@ -1322,24 +1321,18 @@ for (const [id, signatureType, keyType] of [
     });
 }
 
-test('exports the original ML-DSA-44 Tolk types and respects Tolk edits', async ({ page }) => {
+test('updates the ML-DSA-44 ABI after editing Tolk', async ({ page }) => {
     await page.goto('./#mldsa44-chain');
     await page.locator('#schema-tabs').getByText('Tolk').click();
     await expect(page.locator('#abi')).toContainText('contract MlDsa44Verifier');
     await page.locator('#type-panel summary').click();
     const output = page.locator('#type-output');
-    await expect(output).toContainText('MlDsa44');
-    await page.locator('#type-format').selectOption('tolk');
-    await expect(output).toContainText('incomingMessages: MlDsa44');
-    await expect(output).toContainText('assert (msg.verify()) throw 35');
-    await expect(output).toContainText('struct Chunk<T>');
-    await expect(output).toContainText('signature: Signature');
-    await expect(output).toContainText('public_key: PublicKey');
+    await expect(page.locator('#type-format option[value="tolk"]')).toHaveCount(0);
+    await page.locator('#type-format').selectOption('abi');
+    await expect(output).toContainText('"public_key"');
     await expect(page.locator('#type-error')).toBeEmpty();
     await expect(page.locator('#copy-types')).toBeEnabled();
     const source = readFileSync(new URL('../data/mldsa44-chain.tolk', import.meta.url), 'utf8');
     await page.locator('#abi').fill(source.replaceAll('public_key', 'other_key'));
-    await expect(output).toContainText('other_key: PublicKey');
-    await page.locator('#type-format').selectOption('abi');
     await expect(output).toContainText('"other_key"');
 });
