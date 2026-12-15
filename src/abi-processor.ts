@@ -10,6 +10,7 @@ import {
 import type { Result } from '@ton-community/tlb-runtime';
 
 import { DataFormat, type CellData, type DecodeChoice } from './processor-types';
+import { abiByteChains, decodeAbiChains, encodeAbiChain } from './abi-byte-chain';
 import { readBocRoots } from './boc';
 import { abiFormSchema } from './editor/abi-form-schema';
 import type { FormSchema } from './editor/form-schema';
@@ -113,11 +114,18 @@ export class AbiProcessor {
                     const slice = this.cell.beginParse();
                     const value: unknown = unpackFromSliceDynamic(this.ctx, index, slice);
                     slice.endParse();
+                    const chains = abiByteChains(this.ctx, index);
+                    if (Array.from(chains.values()).some((spec) => spec.kind === 'chunks')) {
+                        // The ABI codec checks the root only. Reject trailing data in referenced chunks.
+                        const builder = beginCell();
+                        packToBuilderDynamic(this.ctx, index, value, builder);
+                        if (!builder.endCell().equals(this.cell)) throw new Error('Unexpected data in a byte chain');
+                    }
                     this.choices.push({
                         root: String(index),
                         label: renderTy(this.ctx.symbols, index),
                         args: [],
-                        value,
+                        value: decodeAbiChains(chains, value),
                     });
                 } catch (error) {
                     errors.push(`${renderTy(this.ctx.symbols, index)}: ${String(error)}`);
@@ -191,8 +199,13 @@ export class AbiProcessor {
                 return value.map((v, i) => next(ty.items_ty_idx[i], v));
             case 'StructRef': {
                 const result = { ...object(value) };
-                for (const f of this.ctx.symbols.structFieldsOf(index, false))
-                    result[f.name] = next(f.ty_idx, result[f.name]);
+                const chains = depth === 0 ? abiByteChains(this.ctx, index) : undefined;
+                for (const f of this.ctx.symbols.structFieldsOf(index, false)) {
+                    const spec = chains?.get(f.name);
+                    result[f.name] = spec
+                        ? encodeAbiChain(result[f.name], f.name, spec)
+                        : next(f.ty_idx, result[f.name]);
+                }
                 return result;
             }
             case 'AliasRef':

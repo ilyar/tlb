@@ -96,10 +96,11 @@
           }
         ]
       },
-      "abiSample": {
-        "type": "string",
-        "minLength": 1,
-        "description": "ID of the sample containing the original Tolk ABI for this TLB schema"
+      "tolk": {
+        "enum": ["counter", "share", "mldsa44", "mldsa44-data", "mldsa44-chain"]
+      },
+      "format": {
+        "enum": ["tlb", "tolk"]
       }
     }
   },

@@ -5,7 +5,7 @@
     "schema": "_ value:uint8 = Counter;",
     "boc": "te6cckEBAQEAAwAAAio1wYMK",
     "kind": "Counter",
-    "abiSample": "tolk-abi-counter"
+    "tolk": "counter"
   },
   {
     "title": "Message",
@@ -288,7 +288,8 @@
     "boc": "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",
     "kind": "MlDsa44",
     "documentation": "https://github.com/ton-blockchain/ton/pull/2671",
-    "documentationTitle": "ML-DSA-44 in TON PR #2671"
+    "documentationTitle": "ML-DSA-44 in TON PR #2671",
+    "tolk": "mldsa44"
   },
   {
     "id": "mldsa44-data",
@@ -298,7 +299,8 @@
     "boc": "te6cckECIAEADxMAAkAAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHwEVAf7lyZO4rCibd9oiLEGyF3g/Ft06PtWH0FbGENr1gFCUamnN462K9e4/rH7EoXjSi8QII0Ju0+xWGqrSwRotrRr6tC551hkK3Wt4UVj6X70jhCJtw7rpByZYXygcYATgB5vG1cRFlmyl0RmA52B8Q0Gw3baPmsOjYBhF31QJNTnoAgH+AzASMoLin3/1UiZtAaqvxCuZZIL143af1B4F7d0gTnoutDuxsSkX8yrw99P24FOiD0ZoMEW5M4EBRUOFpne49b1CAJaNC/Koa2RgW+6ggtX1MXU4XIqjdw9tgSsPufbqtA9IGJhGg4mwmM4dxh0Qo6ScBAygO2FELgxxkbaJbQMB/lBtT7lPPKYWPhsKDAOjr4IidayN4vNhYYU5ZpY+Vq1kFlYrA0T38+62wBC7mdYTCsLW9odXKkgjQrjtCkebg+5qffScAvycO00AZg0kEDw/NMeUwT8E7NWooChtAZ25gKyHtgnZ1yqpPgLx8CRQjV9BjX0I5ruGXUT+PnLpVgYEAf7soZjayz8xzxZdVyBvYsvyLKYSfxc96++84XtvhDx7dXKUbfHzaBvbVWfQT/sbux5TutwmcPQi7vhn2/zL2qMax8ReIYB4FQG0NRYuDBQvGeidC5YlLesssxZP4sFCdsNawF5HcSN/0PgdzSXH2B4Vet1oiJjAPKykeYFhRJMqBQH+0kwLKI/zgUnD36WkeDU6IaoqAd+oSInlsHfoYnUtkVUF7UAjZmruOrMbbFZo+oGSBcm7NnvJ+UIOmR3mxLxZjZkkeMEmggm9aMq25rXUSI+hDGKkURPd8Sr2wdp1FnZc+nqbAz4MTtb7umfuNFZvtFcblQbwtZKQaXcj+lv7ugYB/oq3NphsHrW7fiSPACdvdabZZgemll1BrFgv+6A+Oi2B6J9FE1gfgwsEGVG4LZaqrWNPAtj6tsRhtf2op9WP/EqARkloPNTt/JJur8SPnNx7S0ufi2a8gKSi3rfE6/xyQj0vVlxp6fSiQTsa6WmWv/vTTQvq4oXAVsMJJYTED7wHAf472xVbEKQfxpoFY/KlOdMs9wNrFvnEpC9B45AaTti5eC/aAy+mXpT8Qd323KPhbWQ2rzQB8JcJ0Hlq5ERAD2tk0ozg6edKRQhUDyMNwmfs0ahOtboCIsvmD4q3v3W63+4RP/Y4xY4QzrIMYwBvbYeWtJdF9pm8spR2tmmA588DCAH+dLFkz2oxvCPXHUNshwlEnKUrZ4MktU3MyNJjJJQVetbMugx7EH1b43pH+omKdC8KKa++7M0AW1y3D2CplBxWaVt43pw3GvTP06mhuT+3WA/u/jHv4tyChTVUQRdt1zFvZ3EuvGIG62xIy7IM+46Mav3HgzPiiy95jeqigz7BGAkB/mKozvpsClq99VcH3ogLRdS8gTtAznjqluyut0rD1cEe/+psrfnuVMKFjfrPg5Wmk3KuKydfXyEG3vjHAFq0qqFfnYHgy1SRAmMkQdyeNLGNLA5Orl79LAqVJ/FIdCQJ60IIfsAqq+q55G/0NTssLn63s+ECbynRwPSd/S/VnbcKAf4Dd26ESm6SU5L5h8CxNjlNX3BZNcsqHofQlZOAztOEM/6Nv+ItumPVsF4KKAOQTPvwu1U0J9BwNcqQT7n9l0x6jdLYnt4RWmBfuqKOk7/SdtuSPaBZKFu+P2YYtRfr+OtdDddfkFZsgU/bODCbhwaF8bsXzk04nLzoUaCwGK/CCwH+l7uRiQ0zBgTCpIPGxetZCb00UILCj9ddB1VcCMLJIUCqtxeKSPGGh6Zih7h5mreiyI7bTGrFWDMW/benLnJAcGGeHs1LhG1dbzPbQgDNtEWFYs2fa/83Pg32hinKmG7rgTvTxdVK+WMYW0Lb2WFHYKw9CX0QdUC7JNkN4pJ6PAwB/tmPxaQvnfIrO2FlRd0Zi8wuf6YdGMGuTA/Y1KBraGjaSwBxXid2Skh04G7REBQfEqTpxrUQFvj2dlnp/QHoyHpQ/VrWjsjadmMcqD+Z/J9DgBLJGs+xlAeNBDnBO7TlOuOnemIqNK2YKViWUP+Z4CMibcWOH0t8uFnOo2fXfvQNAf5pfoBr9sDW0LoSuDn8Bh31TBfOqshkfg2yTJz2r+HRv8NDFUJb6In9LQnUT/IFb02P0x4MVI7kYJm0PUe0Iy6GrCgaaka1lus4pTBzGsJ8meIWNl/4S/b0xv3H3u++RLgRExIcnP4/1sEJtyjwa3oP3zKAb51pYaua7VPlnZo5DgH+hWWM8WKDF5G6YOFBMBVRUHlqxPKJPcUIM6JRGaw4zVC2Y92oKs1/hh9gP8KOM86gyyGkItsMutSZ9WFNtdIfoLRsu0+Kb/wWA3UesZTkNAmJYR1bgkrtBd64Wn8GLYCIxnuPuB62r1qEu2sPoPlO6nzCY4UicJaGSVdpJtfvjA8B/gMu/DyAqxf4Jn30CJEl6DZF7ka5egqE2ZVpDBlGiKEFnQ42l0mPvnpAdTM4M0inatFWbgg1p7SD3yPh6MkVoo2s4YoJGZ+aFA1l5JQFLptcl9ALdfWjQ2gS9dgNajlgY5wVOL5DrMH2IG5AoirbMth/x+NkiVtHMbkL/ytMbr8QAf6pV0BbgfLlwZbyFL+J+rwijtineM7p5yX2kxQD9jriyB7uoXNpnFEuPr8sHrgWZwVLV+5guM3P8V7FtGobkHnoSaSFM8htIssFeOD+z4msQoBEC5r8ewlttPrF5S45f3S/uOLSQr/fX0kgsyLYrNgKqVJYb+T3wq7b9xQlyz9OEQH+2Y+8HK7POgobev4lMgB7gsO+THdm7qhYxP8NM3Czl48i2T6ik1zYeBUCTo6AkD8Y/TbQxOE0iWJkCsQgDz0L/POcNQ0dmsO0USZokgxw0056zYXFT7kRjDM1uYedQEfkOCJiSJBPLzaRdmwgCs4J1r4IpoVkipUrDXVdb0VeIRIB/g9pJvRadkPJmfelc2mNlM1zdNLAslS5wYIH0YqbUQt/8iIQtg19i4GLWof7FsSi/JxffXHxdGkVkf1b3Mbe/3cDiqvH24TOeCfe+3nFW30lJ+iHypTjzcJyNg/OfblFptnbcpXpsEwTC92KFX0Uced/bzF9DhYi8oJ1agREggcTAf4Y/vFMk1fXFJJ1crisRgOX4tHzsCB4gx/gfvJ20z6+ykSdabDC5GmsJkhWFB7tKJy7ehAXGSY/WmJljJqir7O5usXN1d7yBQgsLk9tcoGFlJixusD8GSEpMzc5P1ZrcIOoqsLL2+4NFRgcQ0lQaGxvcXOWoMz7AAAAAAAAAAAAFAAOAAAAFCM0RAH+17K0clSq4NtF55MNSpjSyX2PE5fReJ2voXAksxbpvslPyZRtQvGbeadBO7qjPnFJy0LtURVpOsBB+suYit61/g4dhjEYSZW1ksOX0ilOLhT5CqQUujgmiZrEP0zMrLwm6agyuVEY1ctDPL75ZgsAE44IF/YediyidMNq1VTrIhYB/qrBFi5KsBrLoeOMTv2PgLZbMz0PcuVd/nHOnB67mInnxWEGwP1zgDoq7P6v3teqPLLO2lTRK9jNNqeM+XWUO0er0l6ICsRS5XQu0ejRqCr6huWQx1jBWuTShA2SvKGlCQ9ASWWX/KfYuVE/GhvabpUKqpjeRnUH1KT1pPBZkhYXAf5YLDVy9i7aiQWrNYFnDEoCd3oz4Mpylf2PT/bRoKOnaD1l9fX3/GDaAj6CbF+SFEwC99G6EHWYdVPqk2f8122ZC3+pnNRa/biDbUPkWfUYffBYR5cJoB6mg1k1+nBGCZDNPcG6QBupS6sd3kGsZ6szGdysoGBI1MTu8n7hOpwXGAH+0FOPQw8tZC3CQVZg3niHfY2KvHJSOXjAQuQoX0MZhGxEEmJCl2hEwQ5Va6IVtacZ5Z0MayqW05hZBx/cws3nUkp77a5U6FsxjoVOj+Ky8+36yXGRKCcKr9HlBEw6T9r9n/MfkHhLjo5FlhRKDa9YZRHT2ZYrnqla8Ze05fxg8hkB/rHtFd46W+9fib3HnZEFHZsoFudPpUUx79wcvnTUSIV/R2vNWPIcC2U7O3ak4HamVZowJxhVXMY/dIWaq6uSXwI4YcqM0Pe62yhx9n1VMm10URNa1F9KG6aRGPuyyKMO7JOS7z+XcGbJrdXHEMxkexUU0hfZWMcBfD6Q/SDATmcaAf5LkEhuk3CjGgAdMvRzl55JBnSefkd/oLdFCPil8jeDErg8Jb04jKCw//dHi69CtxZn7arJfEaxKWQ+WG5bBVoMIRlG1PNuZ1vtWGD6BCoxXZgmFk1qkjfDWl+/SVSQpb1N8ki5XEqud4S2BWcxZqxCRbW0sIKgnpMj5i8geMW3GwH+Z4NEbe/XNq06NwLUmwiYRJAKYYMzl7xEGbMNepegs4fBkRR0xNQbU+Mql3rLbw6nXbZbs55Z5wHnaVfe9vLURVnDGncSK1IE47XCGfFoixTtC8C4AbPm6C3NQ+nA6fQXRM2YFb0byIINi7Ej8E+s0bG2hd1aKxuNu/PtkzZw8BwB/pWhgLTxktCLELj6u9/MKyRRjjLuoKXgyQTKhEeACD87DNLQuLavZ7w1W5SUAl3HsKePqA46Lb/rUTKIUdYHgZjpSTZRrnh+wCUfkiujDp9R32Km1yeEzz3SBTkxdt+jJKUSvZSXCjbdNKUUqGeR8Os28BRbCatkZRtKAxOymWEdAf4aKhxIiRYnWYdooxFAYLpEQ0ht9RUioc6IswmFwhb45u0XjdVnswSg1Mr7qIKig0LxepqiauWNtjAIPSw1j99WbD9dYqQoVnvJ6ozpXKoPNUdLC/qPM5olCrTfzyCDvo7vvBBV4Y/hU3DuyyYFZtg/8GshGq7EPKKbVMzQD4gVHgH+okZe8LRlFcx+QfMSTwnv/3OTCatYspoUWaALzlA46TjJZ49y6w5O5f2q5m2fhXP8l/xCtJWfS/i2HXhDPoawM11ukZHE2L9IezkFwQjP1qwksM633LfPUfhNDtaHuV6uscUzwG8NlwI9kqcIJYN7Wbpst9TlawqHwgOGKujzFR8AVLpZJejt76Z5NpoiAnZhUfFqll+fgeznbMBwtVhp5NuXhM8FyDCzJCyDEt6ZJjQ=",
     "kind": "MlDsa44",
     "documentation": "https://github.com/ton-blockchain/ton/pull/2671",
-    "documentationTitle": "ML-DSA-44 in TON PR #2671"
+    "documentationTitle": "ML-DSA-44 in TON PR #2671",
+    "tolk": "mldsa44-data"
   },
   {
     "id": "mldsa44-chain",
@@ -308,13 +310,14 @@
     "boc": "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",
     "kind": "MlDsa44",
     "documentation": "https://github.com/ton-blockchain/ton/pull/2671",
-    "documentationTitle": "ML-DSA-44 in TON PR #2671"
+    "documentationTitle": "ML-DSA-44 in TON PR #2671",
+    "tolk": "mldsa44-chain"
   },
   {
     "id": "tlb-share",
     "group": "Usecase",
     "title": "TLB Share",
-    "schema": "tlb$01 data:^SnakeString = Schema;\nabi$10 data:^SnakeString = Schema;\njson$01 data:^SnakeString = Data;\ncell$01 data:^Cell = Boc;\nhex$10 data:^SnakeString = Boc;\nnone$00 = Payload;\nboc$01 value:Boc = Payload;\ndata$10 value:Data = Payload;\nshare_v1#01 schema:Schema payload:Payload = Share;",
+    "schema": "tlb$01 data:^SnakeString = Schema;\nabi$10 data:^SnakeString = Schema;\ntolk$11 data:^SnakeString = Schema;\njson$01 data:^SnakeString = Data;\ncell$01 data:^Cell = Boc;\nhex$10 data:^SnakeString = Boc;\nnone$00 = Payload;\nboc$01 value:Boc = Payload;\ndata$10 value:Data = Payload;\nshare_v1#01 schema:Schema payload:Payload = Share;",
     "boc": "te6ccgEBAwEAPwACAwFmAQIAMF8gdmFsdWU6dWludDggPSBFeGFtcGxlOwA6eyJraW5kIjoiRXhhbXBsZSIsInZhbHVlIjo0Mn0=",
     "kind": "Share",
     "documentation": {
@@ -326,7 +329,8 @@
         "url": "https://github.com/ilyar/tlb/blob/main/src/share/tolk/share.ts",
         "title": "View the Tolk ABI Share implementation on GitHub"
       }
-    }
+    },
+    "tolk": "share"
   },
   {
     "id": "time-for-meet",
@@ -359,88 +363,11 @@
   {
     "id": "tolk-abi-counter",
     "group": "Usecase",
-    "title": "Tolk ABI counter",
-    "schema": {
-      "abi_schema_version": "1.0",
-      "contract_name": "Counter",
-      "unique_types": [
-        {
-          "kind": "void"
-        },
-        {
-          "kind": "int"
-        },
-        {
-          "kind": "slice"
-        },
-        {
-          "kind": "cell"
-        },
-        {
-          "kind": "builder"
-        },
-        {
-          "kind": "bool"
-        },
-        {
-          "kind": "coins"
-        },
-        {
-          "kind": "address"
-        },
-        {
-          "kind": "intN",
-          "n": 32
-        },
-        {
-          "kind": "uintN",
-          "n": 32
-        },
-        {
-          "kind": "intN",
-          "n": 64
-        },
-        {
-          "kind": "uintN",
-          "n": 64
-        },
-        {
-          "kind": "StructRef",
-          "struct_name": "Counter"
-        },
-        {
-          "kind": "uintN",
-          "n": 8
-        }
-      ],
-      "declarations": [
-        {
-          "kind": "struct",
-          "name": "Counter",
-          "ty_idx": 12,
-          "fields": [
-            {
-              "name": "value",
-              "ty_idx": 13
-            }
-          ]
-        }
-      ],
-      "storage": {
-        "storage_ty_idx": 12
-      },
-      "incoming_messages": [],
-      "incoming_external": [],
-      "outgoing_messages": [],
-      "emitted_events": [],
-      "get_methods": [],
-      "thrown_errors": [],
-      "struct_instantiations": [],
-      "alias_instantiations": [],
-      "compiler_name": "tlb-runtime",
-      "compiler_version": "1.0.0-alpha.9"
-    },
+    "title": "Tolk counter",
+    "schema": "_ value:uint8 = Counter;",
     "boc": "te6cckEBAQEAAwAAAio1wYMK",
-    "kind": "Counter"
+    "kind": "Counter",
+    "tolk": "counter",
+    "format": "tolk"
   }
 ]

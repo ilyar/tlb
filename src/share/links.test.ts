@@ -167,7 +167,7 @@ test('rejects share text over the snake limit before serialization', async () =>
     await expect(encodeShareState(fixture(text, bocPayload('')))).rejects.toThrow('2048 cells');
 });
 
-test.each(['Schema_tlb', 'Schema_abi'] as const)(
+test.each(['Schema_tlb', 'Schema_abi', 'Schema_tolk'] as const)(
     'preserves the explicit %s format without inspecting source text',
     async (kind) => {
         const state = {

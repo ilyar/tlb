@@ -1,11 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { Address, beginCell, Cell } from '@ton/core';
 
 import { AbiProcessor } from './abi-processor';
 import aliasAddress from './fixtures/alias-address.abi.json';
+import { compileTolk } from './compile-tolk';
+import counterAbi from './fixtures/counter.abi.json';
 import samples from '../data/samples.json';
 
 function counter() {
-    return JSON.parse(JSON.stringify(samples.find((s) => s.id === 'tolk-abi-counter')!.schema));
+    return JSON.parse(JSON.stringify(counterAbi));
 }
 function roundtrip(processor: AbiProcessor, cell: Cell) {
     const decoded = processor.updateBoc(cell.toBoc().toString('base64'));
@@ -144,4 +149,59 @@ test('round-trips an ABI and exports TL-B when an unsupported enum is unused', a
     expect(roundtrip(processor, cell)).toEqual({ $: 'Counter', value: '42' });
     await expect(processor.toTLB()).resolves.toBe('_#_ value:uint8 = Counter;');
     expect(roundtrip(processor, cell)).toEqual({ $: 'Counter', value: '42' });
+});
+
+test.each(['mldsa44', 'mldsa44-chain'])('edits %s as hex without changing the chunk layout', async (id) => {
+    const processor = new AbiProcessor(
+        await compileTolk(readFileSync(join(__dirname, '../data/' + id + '.tolk'), 'utf8')),
+    );
+    const cell = Cell.fromBase64(samples.find((sample) => sample.id === id)!.boc);
+    const data = roundtrip(processor, cell);
+    expect(processor.abi.contract_name).toBe('MlDsa44Verifier');
+    expect(processor.abi.incoming_messages).toHaveLength(1);
+    expect(processor.roots).toEqual([processor.abi.incoming_messages[0].body_ty_idx]);
+    expect(data.$).toBe('MlDsa44');
+    expect(data.signature).toMatch(/^e5c993b8[0-9a-f]{4832}$/);
+    expect(data.public_key).toMatch(/^[0-9a-f]{2624}$/);
+    for (const field of ['signature', 'public_key']) {
+        for (const invalid of [data[field].slice(2), data[field] + '00', 'gg' + data[field].slice(2)]) {
+            expect(processor.updateData(JSON.stringify({ ...data, [field]: invalid })).success).toBe(false);
+        }
+    }
+    const changed = { ...data, signature: '00' + data.signature.slice(2) };
+    expect(processor.updateData(JSON.stringify(changed)).success).toBe(true);
+    expect(roundtrip(processor, Cell.fromBase64(processor.state.boc))).toEqual(changed);
+    const long = beginCell().storeSlice(cell.refs[0].beginParse()).storeBit(1).endCell();
+    const bad = beginCell().storeBits(cell.bits).storeRef(long).storeRef(cell.refs[1]).endCell();
+    expect(processor.updateBoc(bad.toBoc().toString('base64')).success).toBe(false);
+});
+
+test('only SnakeData accepts shorter ML-DSA-44 fields on both read and write', async () => {
+    const processors = await Promise.all(
+        ['mldsa44-data', 'mldsa44', 'mldsa44-chain'].map(
+            async (id) =>
+                new AbiProcessor(await compileTolk(readFileSync(join(__dirname, '../data/' + id + '.tolk'), 'utf8'))),
+        ),
+    );
+    const [variable, ...fixed] = processors;
+    const cell = Cell.fromBase64(samples.find((s) => s.id === 'mldsa44-data')!.boc);
+    const data = roundtrip(variable, cell);
+    for (const p of fixed) expect(roundtrip(p, cell)).toEqual(data);
+    for (const field of ['signature', 'public_key']) {
+        for (const n of [0, 1, 126, 127, 128, data[field].length / 2 - 1]) {
+            const edited = { ...data, [field]: data[field].slice(0, 2 * n) };
+            const json = JSON.stringify(edited);
+            expect(variable.updateData(json).success).toBe(true);
+            const boc = variable.state.boc;
+            expect(roundtrip(variable, Cell.fromBase64(boc))).toEqual(edited);
+            for (const p of fixed) {
+                expect(p.updateBoc(boc).success).toBe(false);
+                expect(p.updateData(json).success).toBe(false);
+            }
+        }
+        expect(variable.updateData(JSON.stringify({ ...data, [field]: 'abc' })).success).toBe(false);
+    }
+    const fork = beginCell().storeRef(Cell.EMPTY).storeRef(Cell.EMPTY).endCell();
+    const bad = beginCell().storeBits(cell.bits).storeRef(fork).storeRef(cell.refs[1]).endCell();
+    expect(variable.updateBoc(bad.toBoc().toString('base64')).success).toBe(false);
 });

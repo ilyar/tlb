@@ -1,8 +1,8 @@
 # Share: one schema, two codecs
 
-This example stores a TLB or Tolk ABI schema and either a BoC or Data in one Share cell
+This example stores TLB, Tolk source or ABI JSON and either a BoC or Data in one Share cell
 
-`Schema_tlb` uses tag `01`, `Schema_abi` uses tag `10`, the schema text is preserved as a referenced SnakeString
+The schema tag is `01` for TLB, `10` for ABI JSON and `11` for Tolk source. A referenced SnakeString holds the original text
 
 All three Share buttons use the active schema format and prefer BoC, failed encoding preserves the Data editor text instead
 
@@ -12,7 +12,7 @@ Only `#share=` envelopes are supported, legacy `#tlb=` and `#schema=…&boc=…`
 - `tolk/share.tolk` describes the same wire layout, the Tolk compiler generates `tolk/share.abi.json`, `tolk/share.ts` encodes and decodes that fixed ABI through `@ton/tolk-abi-to-typescript`
 - `tolk/share.test.ts` checks that both implementations produce the same cell hash for every payload branch
 
-Open the TLB Share sample and switch to Tolk ABI to load its ABI document, the cell hash stays the same
+Open the TLB Share sample and switch to Tolk to compile the source. The cell hash stays the same
 
 Run `bun run gen:share-abi` after editing `tolk/share.tolk`
 

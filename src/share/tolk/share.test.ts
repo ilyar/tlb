@@ -18,7 +18,7 @@ const payloads: Payload[] = [
     { $: 'Payload_data', value: { $: 'Data', data: '{"kind":"Example","value":"9007199254740993"}' } },
 ];
 
-for (const schemaKind of ['Schema_tlb', 'Schema_abi'] as const) {
+for (const schemaKind of ['Schema_tlb', 'Schema_abi', 'Schema_tolk'] as const) {
     for (const schema of ['', '_ value:uint64 = Example;', 'Схема '.repeat(400)]) {
         test.each(payloads)(
             `${schemaKind} encodes payload %# with the same Share layout (schema length ${schema.length})`,

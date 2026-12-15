@@ -12,7 +12,11 @@ struct (0b10) Schema_abi {
     data: string
 }
 
-type Schema = Schema_tlb | Schema_abi
+struct (0b11) Schema_tolk {
+    data: string
+}
+
+type Schema = Schema_tlb | Schema_abi | Schema_tolk
 
 struct (0b01) Data {
     data: string

@@ -736,3 +736,5 @@ details[open] > .panel-summary .when-closed {
 #type-panel { position: relative; }
 details[open] > .panel-summary { padding-inline-end: 38px; min-height: 30px; }
 details > .icon-copy { position: absolute; inset-inline-end: 0; top: 0; }
+#tolk-status:empty { display: none; }
+#tolk-status { color: var(--muted); font-size: 13px; }

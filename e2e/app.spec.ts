@@ -1,11 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
 
 import { Cell } from '@ton/core';
 import { test, expect, type Page } from '@playwright/test';
 
 import { MainPage, testData } from './app';
 import catalog from '../data/samples.json' with { type: 'json' };
+const counterSource = readFileSync(new URL('../data/counter.tolk', import.meta.url), 'utf8');
 
 async function openBoc(page: Page, schema: string, boc: string) {
     await page.goto('./');
@@ -77,8 +79,8 @@ test.describe('UI Functionality E2E Tests', () => {
         await expect(mainPage.schemaField).toHaveText(
             'message#_ len:(## 7) { len <= 127 } text:(bits (len * 8)) = Message;',
         );
-        await page.locator('#schema-tabs').getByText('Tolk ABI').click();
-        await expect(page.locator('#abi-error')).toContainText('Open the original contract ABI here');
+        await page.locator('#schema-tabs').getByText('Tolk').click();
+        await expect(page.locator('#abi-error')).toContainText('Paste Tolk source or ABI JSON');
         await expect(source).toBeHidden();
         await picker.selectOption({ label: 'Either' });
         await expect(mainPage.schemaField).toContainText('Either');
@@ -316,7 +318,7 @@ test('reads a share envelope pasted into BoC using the documented schema', async
         'Time for meet',
         'Inline SnakeString',
         'Referenced SnakeString',
-        'Tolk ABI counter',
+        'Tolk counter',
     ]);
     await picker.selectOption({ label: 'TLB Share' });
     await expect(page).toHaveURL(/#tlb-share$/);
@@ -581,9 +583,9 @@ test('Share uses BoC for valid Data and preserves unfinished Data', async ({ pag
 test('requests the original ABI when switching from TL-B and preserves the cell', async ({ page }) => {
     await openBoc(page, '_ x:uint1 = First; _ y:uint1 = Second;', 'te6cckEBAQEAAwAAAcCO6ba2');
     const boc = await page.locator('#boc').inputValue();
-    await page.locator('#schema-tabs').getByText('Tolk ABI').click();
-    await expect(page.locator('#abi .cm-placeholder')).toHaveText('Tolk ABI JSON');
-    await expect(page.locator('#abi-error')).toContainText('Open the original contract ABI here');
+    await page.locator('#schema-tabs').getByText('Tolk').click();
+    await expect(page.locator('#abi .cm-placeholder')).toHaveText('Tolk source or ABI JSON');
+    await expect(page.locator('#abi-error')).toContainText('Paste Tolk source or ABI JSON');
     await expect(page.locator('#root-type')).toBeHidden();
     await expect(page.locator('#boc')).toHaveValue(boc);
     await page.getByRole('tab', { name: 'TLB', exact: true }).click();
@@ -812,8 +814,8 @@ test('exports Share to C++ with builtin SnakeString', async ({ page }) => {
 
 test('exports Share from Tolk ABI to C++ with builtin SnakeString', async ({ page }) => {
     await page.goto('./#tlb-share');
-    await page.locator('#schema-tabs').getByText('Tolk ABI', { exact: true }).click();
-    await expect(page.locator('#abi')).toContainText('unique_types');
+    await page.locator('#schema-tabs').getByText('Tolk', { exact: true }).click();
+    await expect(page.locator('#abi')).toContainText('contract Share');
     const abi = await page.locator('#abi').innerText();
     await page.locator('#type-panel summary').click();
     await page.locator('#type-format').selectOption('cpp');
@@ -821,10 +823,10 @@ test('exports Share from Tolk ABI to C++ with builtin SnakeString', async ({ pag
     await expect(page.locator('#type-output')).toContainText('t_SnakeString');
     await expect(page.locator('#type-error')).toBeEmpty();
     await expect(page.locator('#copy-types')).toBeEnabled();
-    await expect(page.locator('#abi')).toHaveText(abi);
+    await expect(page.locator('#abi')).toHaveText(abi, { useInnerText: true });
 });
 
-test('keeps the original ABI across tabs and shares it with the cell', async ({ page }) => {
+test('keeps the original Tolk source across tabs and shares it with the cell', async ({ page }) => {
     await page.goto('./#tolk-abi-counter');
     const formats = page.locator('#schema-tabs');
     await expect(page.getByRole('textbox', { name: 'value', exact: true })).toHaveValue('42');
@@ -832,7 +834,7 @@ test('keeps the original ABI across tabs and shares it with the cell', async ({ 
     const boc = await page.locator('#boc').inputValue();
     await formats.getByText('TLB', { exact: true }).click();
     await expect(page.locator('#schema')).toContainText('Counter');
-    await formats.getByText('Tolk ABI').click();
+    await formats.getByText('Tolk').click();
     await expect(page.locator('#abi')).toHaveText(abi, { useInnerText: true });
     await page.locator('#share').click();
     await expect(page).toHaveURL(/#share=/);
@@ -866,8 +868,8 @@ test('copies the visible schema, BoC, JSON, active export and inspection indepen
     await page.getByRole('tab', { name: 'TLB', exact: true }).click();
     await expect(page.locator('#schema')).toContainText('Counter');
     await copy('Copy schema', await page.locator('#schema').innerText());
-    await page.getByRole('tab', { name: 'Tolk ABI', exact: true }).click();
-    await copy('Copy schema', /"abi_schema_version"/);
+    await page.getByRole('tab', { name: 'Tolk', exact: true }).click();
+    await copy('Copy schema', /contract Counter/);
     await copy('Copy BoC', await page.locator('#boc').inputValue());
     await copy('Copy Data as JSON', /"value": "42"/);
     await page.locator('#type-panel summary').click();
@@ -912,20 +914,17 @@ test('aligns editors and keeps copy feedback inside each button', async ({ page 
     const schema = page.getByRole('tab', { name: 'TLB', exact: true });
     await schema.focus();
     await schema.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'Tolk ABI' })).toBeFocused();
-    await expect(page.getByRole('tabpanel', { name: 'Tolk ABI' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Tolk' })).toBeFocused();
+    await expect(page.getByRole('tabpanel', { name: 'Tolk' })).toBeVisible();
 });
 
-for (const format of ['TLB', 'Tolk ABI']) {
+for (const format of ['TLB', 'Tolk']) {
     test(`all Share buttons preserve ${format} and choose BoC or unfinished Data`, async ({ page }) => {
         await page.goto(format === 'TLB' ? './#counter' : './#tolk-abi-counter');
         const source = page.locator(format === 'TLB' ? '#schema' : '#abi');
         await expect(source).toContainText('Counter');
         const originalView = await source.innerText();
-        const original =
-            format === 'TLB'
-                ? originalView
-                : JSON.stringify(catalog.find((sample) => sample.id === 'tolk-abi-counter')!.schema, null, 2);
+        const original = format === 'TLB' ? originalView : counterSource;
         const originalBoc = await page.locator('#boc').inputValue();
         for (const id of ['share-schema', 'share', 'share-data']) {
             for (const invalid of [false, true]) {
@@ -943,7 +942,7 @@ for (const format of ['TLB', 'Tolk ABI']) {
                     : Buffer.from(encoded, 'base64url');
                 const slice = Cell.fromBoc(bytes)[0].beginParse();
                 expect(slice.loadUint(8)).toBe(1);
-                expect(slice.loadUint(2)).toBe(format === 'TLB' ? 1 : 2);
+                expect(slice.loadUint(2)).toBe(format === 'TLB' ? 1 : 3);
                 expect(slice.loadRef().beginParse().loadStringTail()).toBe(original);
                 expect(slice.loadUint(2)).toBe(invalid ? 2 : 1);
                 await page.reload();
@@ -962,14 +961,11 @@ test('shares the active schema tab after switching formats', async ({ page }) =>
     await page.goto('./#tolk-abi-counter');
     await expect(page.locator('#abi')).toContainText('Counter');
     for (const id of ['share-schema', 'share', 'share-data']) {
-        for (const format of ['TLB', 'Tolk ABI']) {
+        for (const format of ['TLB', 'Tolk']) {
             await page.locator('#schema-tabs').getByRole('tab', { name: format, exact: true }).click();
             const editor = page.locator(format === 'TLB' ? '#schema' : '#abi');
             await expect(editor).toContainText('Counter');
-            const source =
-                format === 'TLB'
-                    ? await editor.innerText()
-                    : JSON.stringify(catalog.find((sample) => sample.id === 'tolk-abi-counter')!.schema, null, 2);
+            const source = format === 'TLB' ? await editor.innerText() : counterSource;
             const previousUrl = page.url();
             await page.locator('#' + id).click();
             await expect.poll(() => page.url()).not.toBe(previousUrl);
@@ -980,7 +976,7 @@ test('shares the active schema tab after switching formats', async ({ page }) =>
                 : Buffer.from(encoded, 'base64url');
             const slice = Cell.fromBoc(bytes)[0].beginParse();
             expect(slice.loadUint(8)).toBe(1);
-            expect(slice.loadUint(2)).toBe(format === 'TLB' ? 1 : 2);
+            expect(slice.loadUint(2)).toBe(format === 'TLB' ? 1 : 3);
             expect(slice.loadRef().beginParse().loadStringTail()).toBe(source);
         }
     }
@@ -1275,4 +1271,75 @@ test('exports SnakeBytes and SnakeData to C++ with tlbc', async ({ page }) => {
     await expect(page.locator('#type-output')).toContainText('SnakeData');
     await form.getByLabel('data', { exact: true }).fill('ff');
     await expect(page.locator('#boc')).not.toHaveValue('');
+});
+
+for (const [id, signatureType, keyType] of [
+    ['mldsa44', 'SnakeBytes2420', 'SnakeBytes1312'],
+    ['mldsa44-data', 'SnakeData', 'SnakeData'],
+    ['mldsa44-chain', 'Signature', 'PublicKey'],
+]) {
+    test(`edits ${id} in Tolk and returns to TLB`, async ({ page }) => {
+        await page.goto('./#' + id);
+        const form = page.locator('#data-form');
+        const signature = form.getByLabel('signature', { exact: true });
+        const key = form.getByLabel('public_key', { exact: true });
+        const boc = page.locator('#boc');
+        await expect(signature).toHaveValue(/^e5c993b8/);
+        const original = await boc.inputValue();
+        const hex = await signature.inputValue();
+        const publicKey = await key.inputValue();
+        const tabs = page.locator('#schema-tabs');
+        const pr = page.getByRole('link', { name: 'ML-DSA-44 in TON PR #2671' });
+        const url = 'https://github.com/ton-blockchain/ton/pull/2671';
+        await expect(pr).toHaveAttribute('href', url);
+        await tabs.getByText('Tolk').click();
+        await expect(page.locator('#abi')).toContainText('signature: ' + signatureType);
+        await expect(page.locator('#abi')).toContainText('public_key: ' + keyType);
+        await expect(page.locator('#tolk-status')).toBeEmpty();
+        await expect(form).toContainText('signature: ' + signatureType);
+        await expect(form).toContainText('public_key: ' + keyType);
+        await expect(pr).toHaveAttribute('href', url);
+        await expect(signature).toHaveValue(hex);
+        await expect(key).toHaveValue(publicKey);
+        await signature.fill(hex.slice(2));
+        if (id === 'mldsa44-data') {
+            await expect(boc).not.toHaveValue('');
+            await expect(boc).not.toHaveValue(original);
+            await expect(form).toContainText('2419 bytes · 20 cells');
+        } else {
+            await expect(boc).toHaveValue('');
+            await expect(form).toContainText('2419 of 2420 bytes');
+        }
+        await signature.fill('00' + hex.slice(2));
+        await expect(boc).toHaveValue(/.+/);
+        await tabs.getByText('TLB', { exact: true }).click();
+        await expect(page.locator('#schema')).toBeVisible();
+        await expect(signature).toHaveValue('00' + hex.slice(2));
+        await signature.fill(hex);
+        await expect
+            .poll(async () => Cell.fromBase64(await boc.inputValue()).equals(Cell.fromBase64(original)))
+            .toBe(true);
+    });
+}
+
+test('exports the original ML-DSA-44 Tolk types and respects Tolk edits', async ({ page }) => {
+    await page.goto('./#mldsa44-chain');
+    await page.locator('#schema-tabs').getByText('Tolk').click();
+    await expect(page.locator('#abi')).toContainText('contract MlDsa44Verifier');
+    await page.locator('#type-panel summary').click();
+    const output = page.locator('#type-output');
+    await expect(output).toContainText('MlDsa44');
+    await page.locator('#type-format').selectOption('tolk');
+    await expect(output).toContainText('incomingMessages: MlDsa44');
+    await expect(output).toContainText('assert (msg.verify()) throw 35');
+    await expect(output).toContainText('struct Chunk<T>');
+    await expect(output).toContainText('signature: Signature');
+    await expect(output).toContainText('public_key: PublicKey');
+    await expect(page.locator('#type-error')).toBeEmpty();
+    await expect(page.locator('#copy-types')).toBeEnabled();
+    const source = readFileSync(new URL('../data/mldsa44-chain.tolk', import.meta.url), 'utf8');
+    await page.locator('#abi').fill(source.replaceAll('public_key', 'other_key'));
+    await expect(output).toContainText('other_key: PublicKey');
+    await page.locator('#type-format').selectOption('abi');
+    await expect(output).toContainText('"other_key"');
 });

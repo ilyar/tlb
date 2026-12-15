@@ -46,7 +46,11 @@ Use the actual dev server address if Vite selects another port
 
 ## Codecs
 
-[CellProcessor](src/cell-processor.ts) handles TLB, [AbiProcessor](src/abi-processor.ts) loads dynamically for source ABI and reuses a `DynamicCtx` until the document changes
+[CellProcessor](src/cell-processor.ts) handles TLB
+
+[TolkDocument](src/tolk-compiler.ts) loads [Tolk WASM](src/tolk-worker.ts) on the first Tolk source. The worker compiles a single file with the bundled standard library. ABI JSON skips compilation
+
+[AbiProcessor](src/abi-processor.ts) reuses the same `DynamicCtx` while you edit BoC or Data
 
 The active schema tab selects the editor codec, link envelopes always use the TLB runtime
 
@@ -68,7 +72,7 @@ Add presets to [data/samples.json](data/samples.json), following [data/schema.js
 
 Each preset requires `title`, `schema` and `boc`, the schema accepts a TLB string or a Tolk ABI 1.0 object
 
-For a TLB preset with an existing ABI example, set `abiSample` to that example’s ID, the editor opens its original ABI when switching formats
+Set `tolk` to a source key from [app.ts](src/app.ts) to pair a TLB sample with a Tolk file. Add `"format": "tolk"` to open the Tolk tab first
 
 `documentation` accepts one URL for both formats or separate `tlb` and `tolk` entries with `url` and optional `title`, a missing format entry hides the link
 
@@ -102,6 +106,16 @@ bun run check:share-abi
 ```
 
 Commit the source and generated `share.abi.json` together, `bun qa` checks that they match and that both Share codecs produce the same cells
+
+## ML-DSA-44 ABI
+
+The three Tolk contracts use the same test vector and verification code. Only the field types change.
+
+- [SnakeData](data/mldsa44-data.tolk) accepts variable-length byte chains in the editor
+- [SnakeBytes](data/mldsa44.tolk) uses plain cell aliases. The editor reads the byte count from `SnakeBytes2420` and `SnakeBytes1312`
+- [ByteChain](data/mldsa44-chain.tolk) describes each 127-byte chunk and the final bits with `Cell<T>`
+
+The alias names are a playground convention. Tolk treats them as cells. The TVM instruction checks the chain layout and lengths during verification.
 
 ## Build and deploy
 

@@ -15,6 +15,7 @@ const runtimeVersion: string = JSON.parse(
     readFileSync(require.resolve('@ton-community/tlb-runtime/package.json'), 'utf8'),
 ).version;
 
+const tolkVersion: string = JSON.parse(readFileSync(require.resolve('@ton/tolk-js/package.json'), 'utf8')).version;
 const abiCodecVersion: string = JSON.parse(
     readFileSync(require.resolve('@ton/tolk-abi-to-typescript/package.json'), 'utf8'),
 ).version;
@@ -62,6 +63,7 @@ export default {
                     .replaceAll('%RUNTIME_VERSION%', runtimeBuildVersion)
                     .replaceAll('%RUNTIME_RELEASE_URL%', runtimeReleaseUrl)
                     .replaceAll('%ABI_CODEC_VERSION%', abiCodecVersion)
+                    .replaceAll('%TOLK_VERSION%', tolkVersion)
                     .replaceAll('%TLBC_VERSION%', tlbcVersion)
                     .replaceAll('%TLBC_PR_URL%', tlbcSource.pullRequest.url)
                     .replaceAll('%TLBC_PR_NUMBER%', String(tlbcSource.pullRequest.number))
@@ -95,6 +97,7 @@ export default {
     optimizeDeps: {
         include: [
             'buffer',
+            '@ton/tolk-js',
             '@ton-community/tlb-runtime/type-export.js',
             '@ton-community/tlb-runtime/dist/type-graph',
             'highlight.js/lib/core',

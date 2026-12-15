@@ -1,5 +1,6 @@
 tlb$01 data:^SnakeString = Schema;
 abi$10 data:^SnakeString = Schema;
+tolk$11 data:^SnakeString = Schema;
 json$01 data:^SnakeString = Data;
 cell$01 data:^Cell = Boc;
 hex$10 data:^SnakeString = Boc;

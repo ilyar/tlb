@@ -23,6 +23,11 @@ export type Schema = {
     kind: "Schema_abi";
     /** ^SnakeString */
     data: string;
+} | {
+    /** tolk$11 data:^SnakeString = Schema; */
+    kind: "Schema_tolk";
+    /** ^SnakeString */
+    data: string;
 };
 
 /** Payload */

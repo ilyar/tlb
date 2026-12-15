@@ -1,5 +1,6 @@
 import { renderTy, type DynamicCtx } from '@ton/tolk-abi-to-typescript';
 
+import { abiByteChains } from '../abi-byte-chain';
 import type { FormSchema } from './form-schema';
 
 // Unknown representations stay editable as JSON rather than guessing their wire type.
@@ -23,7 +24,15 @@ export function abiFormSchema(ctx: DynamicCtx, root: number): FormSchema {
                 const fields = ctx.symbols.structFieldsOf(index, false);
                 node.properties = { $: { const: ty.struct_name } };
                 node.required = ['$', ...fields.map((f) => f.name)];
-                for (const f of fields) node.properties[f.name] = f.uLabelTyIdx === undefined ? next(f.ty_idx) : {};
+                const chains = index === root ? abiByteChains(ctx, index) : undefined;
+                for (const f of fields) {
+                    const spec = chains?.get(f.name);
+                    node.properties[f.name] = spec
+                        ? { type: 'string', title: renderTy(ctx.symbols, f.ty_idx), byteLength: spec.size }
+                        : f.uLabelTyIdx === undefined
+                          ? next(f.ty_idx)
+                          : {};
+                }
                 break;
             }
             case 'AliasRef': {
@@ -56,6 +65,10 @@ export function abiFormSchema(ctx: DynamicCtx, root: number): FormSchema {
             case 'coins':
                 node.type = 'string';
                 node.pattern = '^-?[0-9]+$';
+                if (ty.kind === 'uintN' && ty.n === 256) {
+                    node['x-tlb-type'] = 'bigint';
+                    node.bitWidth = ty.n;
+                }
                 break;
             case 'EnumRef':
                 Object.assign(node, { type: 'string', pattern: '^-?[0-9]+$' });

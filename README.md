@@ -2,7 +2,7 @@
     <img src="https://raw.githubusercontent.com/ilyar/tlb/refs/heads/main/public/social/preview.svg" alt="Decode and encode TVM cells" />
 </p>
 
-Open the [playground](https://ilyar.github.io/tlb/) and choose a sample or paste a TLB schema or Tolk ABI
+Open the [playground](https://ilyar.github.io/tlb/) and choose a sample or paste TLB or Tolk source
 
 - Paste a BoC to decode it into JSON
 - Edit Data through the form or JSON editor to encode it back into a BoC
@@ -12,13 +12,15 @@ Open the [playground](https://ilyar.github.io/tlb/) and choose a sample or paste
 
 ## Schema formats
 
-The TLB tab uses [TLB Runtime](https://www.npmjs.com/package/@ton-community/tlb-runtime) and the Tolk ABI tab uses the [official Tolk codec](https://www.npmjs.com/package/@ton/tolk-abi-to-typescript)
+Use **TLB** for a TLB schema or **Tolk** for a single contract file
 
-Switch from Tolk ABI to TLB to convert the schema and decode the current cell
+Paste the contents of a `.tolk` file. The playground runs [Tolk WASM](https://www.npmjs.com/package/@ton/tolk-js) in your browser. Imports from `@stdlib` work out of the box
 
-The original ABI stays in its tab even if conversion fails
+For a project with several files, paste its ABI JSON in **Tolk**
 
-To use ABI with a TLB schema, open the original contract ABI in the Tolk ABI tab
+Choose **Export types → Tolk ABI** to copy the ABI or **TLB** to convert it
+
+Try [Counter](https://ilyar.github.io/tlb/#tolk-abi-counter), [Share](https://ilyar.github.io/tlb/#tlb-share) or [ML-DSA-44](https://ilyar.github.io/tlb/#mldsa44) to compare both formats on the same cell
 
 Data shows ABI integers as decimal strings
 
@@ -32,6 +34,8 @@ Edit the signature and public key in the [ML-DSA-44 sample](https://ilyar.github
 
 In JSON use hex without `0x`
 
+The [Tolk example](data/mldsa44.tolk) checks the supplied hash against the supplied public key. Running it requires a TVM with `MLDSA44_CHKSIGNU`. The playground compiles the contract and edits cells without executing it
+
 Compare the same [`MLDSA44_CHKSIGNU` input](https://github.com/ton-blockchain/ton/pull/2671) with [SnakeBytes](https://ilyar.github.io/tlb/#mldsa44), [SnakeData](https://ilyar.github.io/tlb/#mldsa44-data) and [ByteChain](https://ilyar.github.io/tlb/#mldsa44-chain)
 
 [Compare four schemas on the same BoC](https://ilyar.github.io/tlb/tlbc/) and export C++ with [tlbc WASM](https://github.com/ilyar/tlb/pkgs/npm/tlbc)
@@ -40,7 +44,7 @@ Compare the same [`MLDSA44_CHKSIGNU` input](https://github.com/ton-blockchain/to
 
 Share creates a link with the schema and selected editor contents, including unfinished input
 
-Open the [Share example](https://ilyar.github.io/tlb/#tlb-share) to inspect a link payload in TLB and Tolk ABI
+Open the [Share example](https://ilyar.github.io/tlb/#tlb-share) to inspect a link payload in TLB and Tolk
 
 ## Project
 

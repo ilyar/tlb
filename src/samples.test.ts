@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { expect } from '@jest/globals';
 import { Address, Cell, Dictionary } from '@ton/core';
 import Ajv2020 from 'ajv/dist/2020';
 
+import { compileTolk } from './compile-tolk';
 import { AbiProcessor } from './abi-processor';
 import { readBocRoots } from './boc';
 import catalogSchema from '../data/schema.json';
@@ -28,13 +32,11 @@ describe('documentation samples', () => {
             expect(validate([{ ...sample, documentation }])).toBe(false);
     });
 
-    it('pairs TLB presets with an existing ABI that decodes the same cell', () => {
+    it('compiles paired Tolk sources and preserves each sample hash', async () => {
         for (const sample of samples) {
-            if (!sample.abiSample) continue;
-            const paired = samples.find((entry) => entry.id === sample.abiSample);
-            expect(paired).toBeDefined();
-            expect(typeof paired!.schema).toBe('object');
-            const processor = new AbiProcessor(JSON.stringify(paired!.schema));
+            if (!sample.tolk) continue;
+            const path = sample.tolk === 'share' ? 'share/tolk/share.tolk' : '../data/' + sample.tolk + '.tolk';
+            const processor = new AbiProcessor(await compileTolk(readFileSync(join(__dirname, path), 'utf8')));
             expect(processor.updateBoc(sample.boc).success).toBe(true);
             expect(processor.updateData(processor.state.data).success).toBe(true);
             expect(readBocRoots(processor.state.boc)[0].hash()).toEqual(readBocRoots(sample.boc)[0].hash());

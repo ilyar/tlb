@@ -1,0 +1,80 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "Counter",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Counter"
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    }
+  ],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "Counter",
+      "ty_idx": 12,
+      "fields": [
+        {
+          "name": "value",
+          "ty_idx": 13
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 12
+  },
+  "incoming_messages": [],
+  "incoming_external": [],
+  "outgoing_messages": [],
+  "emitted_events": [],
+  "get_methods": [],
+  "thrown_errors": [],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "compiler_name": "tlb-runtime",
+  "compiler_version": "1.0.0-alpha.9"
+}

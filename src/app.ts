@@ -14,7 +14,12 @@ import { setupColumnDividers } from './column-dividers';
 import { bindCopy, resetCopied, setupCopyButtons, showCopied } from './copy-button';
 import { CellInspector } from './cell-inspector';
 import { bocPayload, decodeShareState, encodeShareState, payloadText } from './share/links';
-import shareSchema from './share/tlb/share.tlb?raw';
+import counter from '../data/counter.tolk?raw';
+import mldsa44 from '../data/mldsa44.tolk?raw';
+import mldsa44Data from '../data/mldsa44-data.tolk?raw';
+import mldsa44Chain from '../data/mldsa44-chain.tolk?raw';
+import share from './share/tolk/share.tolk?raw';
+import { TolkDocument } from './tolk-compiler';
 import { withExportHeader } from './export-header';
 
 interface Sample {
@@ -26,10 +31,29 @@ interface Sample {
     kind?: string;
     documentation?: string | Partial<Record<'tlb' | 'tolk', { url: string; title?: string }>>;
     documentationTitle?: string;
-    abiSample?: string;
+    tolk?: string;
+    format?: string;
 }
 
 const samples: Sample[] = catalog;
+const sources: Record<string, string> = {
+    counter,
+    share,
+    mldsa44,
+    'mldsa44-data': mldsa44Data,
+    'mldsa44-chain': mldsa44Chain,
+};
+
+function pairedSource(schema: string) {
+    const sample = samples.find(
+        (entry) => entry.tolk && typeof entry.schema === 'string' && entry.schema.trim() === schema.trim(),
+    );
+    return sample?.tolk ? sources[sample.tolk] : '';
+}
+
+function isAbi(source: string) {
+    return source.trimStart().startsWith('{');
+}
 
 function sampleId(sample: Sample): string {
     return (
@@ -72,7 +96,7 @@ function tabs(id: string, names: string[], selected: string, select: (name: stri
             }
             const panelId = {
                 TLB: 'schema-editor',
-                'Tolk ABI': 'abi-editor',
+                Tolk: 'abi-editor',
                 Form: 'data-form',
                 JSON: 'data-editor',
             }[name];
@@ -114,31 +138,37 @@ export class App {
         void this.handleSchemaChange(value, false);
         this.inspector.update(this.bocField.value);
     });
-    private readonly abiField = new CodeEditor('abi', (value) => {
+    private readonly tolkField = new CodeEditor('abi', (value) => {
         this.beginEdit();
         void this.handleSchemaChange(value, true);
         this.inspector.update(this.bocField.value);
     });
     private schemaTab = 'TLB';
-    private abiProcessor?: AbiProcessor;
+    private tolkDocument?: TolkDocument;
 
     private async selectSchemaTab(name: string) {
         const changed = this.schemaTab !== name;
         this.schemaTab = name;
         this.refreshSampleSource();
-        const abi = name === 'Tolk ABI';
+        const abi = name === 'Tolk';
         document.getElementById('schema-editor')!.hidden = abi;
         document.getElementById('abi-editor')!.hidden = !abi;
         document.getElementById('abi-error')!.hidden = !abi;
         document.getElementById('schema-error')!.hidden = abi;
+        document.getElementById('tolk-status')!.hidden = !abi;
+        for (const option of this.typeFormat.options) {
+            if (option.value === 'abi' || option.value === 'tlb') option.hidden = !abi;
+            if (option.hidden && option.selected) this.typeFormat.value = 'json';
+        }
         if (!changed) return;
 
         const revision = ++this.schemaRevision;
         this.schemaReady = false;
         this.schemaUnsupported = false;
-        if (!abi && !this.schemaField.value && this.abiProcessor) {
+        if (!abi && !this.schemaField.value && this.tolkDocument) {
             try {
-                const schema = await this.abiProcessor.toTLB();
+                const processor = await this.tolkDocument.processor;
+                const schema = await processor.toTLB();
                 if (revision !== this.schemaRevision) return;
                 this.schemaField.value = schema;
             } catch (error) {
@@ -151,32 +181,20 @@ export class App {
                 return;
             }
         }
-        if (abi && !this.abiField.value.trim() && this.schemaField.value.trim() === shareSchema.trim()) {
-            const { default: shareAbi } = await import('./share/tolk/share.abi.json');
-            if (revision !== this.schemaRevision) return;
-            this.abiField.value = JSON.stringify(shareAbi, null, 2);
-        }
-        if (abi && !this.abiField.value.trim()) {
-            const sample = samples.find(
-                (entry) =>
-                    entry.abiSample &&
-                    typeof entry.schema === 'string' &&
-                    entry.schema.trim() === this.schemaField.value.trim(),
-            );
-            const paired = sample && samples.find((entry) => entry.id === sample.abiSample);
-            if (paired && typeof paired.schema !== 'string')
-                this.abiField.value = JSON.stringify(paired.schema, null, 2);
-        }
-        const source = abi ? this.abiField.value : this.schemaField.value;
+        if (abi && !this.tolkField.value.trim()) this.tolkField.value = pairedSource(this.schemaField.value);
+        const source = abi ? this.tolkField.value : this.schemaField.value;
         if (abi && !source.trim()) {
             this.showFieldNotice(
-                'Not supported: TLB to Tolk ABI conversion is unavailable\nOpen the original contract ABI here',
+                'Not supported: no Tolk source for this schema. Paste Tolk source or ABI JSON.',
                 'abi',
             );
             this.refreshRootInput();
             return;
         }
-        if (!(await this.loadSchema(source, abi))) return;
+        if (!(await this.loadSchema(source, abi))) {
+            if (revision + 1 === this.schemaRevision) this.refreshRootInput();
+            return;
+        }
         // Each codec reads the common cell into its own JSON representation.
         this.typeOptions = {};
         if (this.bocField.value.trim()) this.handleBocChange(this.bocField.value);
@@ -187,25 +205,32 @@ export class App {
         const revision = ++this.schemaRevision;
         this.schemaReady = false;
         this.schemaUnsupported = false;
+        const status = document.getElementById('tolk-status')!;
+        status.textContent = '';
+        this.typeRevision++;
+        this.typeError.textContent = '';
+        this.typeOutput.textContent = '';
+        this.copyTypes.disabled = true;
         for (const field of ['schema', 'abi', 'boc', 'data']) this.hideFieldError(field);
         try {
             let processor: CellProcessor | AbiProcessor;
             if (abi) {
-                const { AbiProcessor } = await import('./abi-processor');
+                const json = isAbi(source);
+                status.textContent = json ? 'ABI JSON' : 'Compiling…';
+                if (this.tolkDocument?.source !== source) this.tolkDocument = new TolkDocument(source);
+                processor = await this.tolkDocument.processor;
                 if (revision !== this.schemaRevision) return false;
-                if (this.abiProcessor?.source !== source) {
-                    this.abiProcessor = undefined;
-                    this.abiProcessor = new AbiProcessor(source);
-                }
-                processor = this.abiProcessor;
+                status.textContent = json ? 'ABI JSON' : '';
             } else processor = new CellProcessor(source);
             this.processor = processor;
             if (!processor.compiled.success) throw processor.compiled.error;
             this.schemaReady = true;
             return true;
         } catch (error) {
-            if (revision === this.schemaRevision)
+            if (revision === this.schemaRevision) {
+                status.textContent = '';
                 this.showFieldError(error instanceof Error ? error.message : String(error), abi ? 'abi' : 'schema');
+            }
             return false;
         }
     }
@@ -278,12 +303,33 @@ export class App {
         resetCopied(this.copyTypes);
         this.cppWorker?.terminate();
         const label =
-            this.schemaTab === 'Tolk ABI' && this.typeFormat.value === 'typescript'
+            this.schemaTab === 'Tolk' && this.typeFormat.value === 'typescript'
                 ? 'TypeScript contract wrapper'
                 : this.typeFormat.selectedOptions[0].text;
         tabs('export-tabs', this.typeFormat.value === 'cpp' ? [] : [label], label, () => {});
         if (!this.typePanel.open) return;
         try {
+            const format = this.typeFormat.value;
+            if (this.schemaTab === 'Tolk' && format === 'abi' && this.tolkDocument?.abi) {
+                const source = this.tolkDocument?.abi;
+                const { highlightExport } = await import('./editor/export-highlight');
+                if (revision !== this.typeRevision) return;
+                this.typeOutput.innerHTML = highlightExport(source, 'json');
+                this.copyTypes.disabled = false;
+                return;
+            }
+            if (
+                this.schemaTab === 'Tolk' &&
+                format === 'tolk' &&
+                !isAbi(this.tolkField.value) &&
+                this.tolkField.value.trim()
+            ) {
+                const { highlightExport } = await import('./editor/export-highlight');
+                if (revision !== this.typeRevision) return;
+                this.typeOutput.innerHTML = highlightExport(this.tolkField.value, 'tolk');
+                this.copyTypes.disabled = false;
+                return;
+            }
             if (!this.schemaReady && this.schemaUnsupported) {
                 this.typeError.classList.replace('field-error', 'field-notice');
                 this.typeError.textContent = 'Not supported in this format';
@@ -303,6 +349,11 @@ export class App {
             }
             const schema = processor instanceof CellProcessor ? this.schemaField.value : await processor.toTLB();
             if (revision !== this.typeRevision) return;
+            if (format === 'tlb') {
+                this.typeOutput.textContent = schema;
+                this.copyTypes.disabled = false;
+                return;
+            }
             if (this.typeFormat.value === 'cpp') {
                 const { highlightExport } = await import('./editor/export-highlight');
                 if (revision !== this.typeRevision) return;
@@ -346,7 +397,6 @@ export class App {
                 rootType: compiled.value.lastTypeName,
                 ...(processor instanceof CellProcessor ? this.typeOptions : {}),
             };
-            const format = this.typeFormat.value;
             if (format === 'typescript') {
                 const files = exportTypeScriptFiles(compiled.value, options);
                 const names = Object.keys(files) as (keyof typeof files)[];
@@ -415,7 +465,7 @@ export class App {
         const link =
             typeof documentation === 'string'
                 ? { url: documentation, title: sample?.documentationTitle || `Open ${sample?.title} in TON Docs` }
-                : documentation?.[this.schemaTab === 'Tolk ABI' ? 'tolk' : 'tlb'];
+                : documentation?.[this.schemaTab === 'Tolk' ? 'tolk' : 'tlb'];
         this.sampleSource.hidden = !link;
         if (link) {
             this.sampleSource.href = link.url;
@@ -440,7 +490,10 @@ export class App {
         if (revision !== this.fragmentRevision || window.location.hash.slice(1) !== fragment) return;
         const index = samples.findIndex((entry) => sampleId(entry) === (fragment || 'counter'));
         const sample = samples[index];
-        const source = shared?.schema.data ?? sample?.schema ?? defaultSchema;
+        const source =
+            shared?.schema.data ??
+            (sample?.format === 'tolk' && sample.tolk ? sources[sample.tolk] : sample?.schema) ??
+            defaultSchema;
         const schema = typeof source === 'string' ? source : JSON.stringify(source, null, 2);
         const content = shared ? payloadText(shared.payload) : '';
         const isData = shared?.payload.kind === 'Payload_data';
@@ -448,20 +501,27 @@ export class App {
         this.samplePicker.value = sample ? String(index) : '';
         this.typeOptions = {};
         this.focus = Focus.boc;
-        const abi = shared ? shared.schema.kind === 'Schema_abi' : schema.trimStart().startsWith('{');
+        const abi = shared ? shared.schema.kind !== 'Schema_tlb' : sample?.format === 'tolk' || isAbi(schema);
         this.schemaField.value = abi ? '' : schema;
-        this.abiField.value = abi ? schema : '';
-        this.abiProcessor = undefined;
-        this.schemaTab = abi ? 'Tolk ABI' : 'TLB';
+        this.tolkField.value = abi ? schema : '';
+        this.tolkDocument = undefined;
+        this.schemaTab = abi ? 'Tolk' : 'TLB';
         this.refreshSampleSource();
+        document.querySelectorAll<HTMLButtonElement>('#schema-tabs button')[abi ? 0 : 1].click();
+        this.bocField.value = boc;
+        this.dataField.value = isData ? content : '';
+        const expected = this.schemaRevision + 1;
         const ready = await this.loadSchema(schema, abi);
-        if (revision !== this.fragmentRevision) return;
+        if (expected !== this.schemaRevision) return;
+        if (revision !== this.fragmentRevision) {
+            if (ready) this.applyCurrentInput();
+            return;
+        }
         if (ready) {
             const decoded = this.processor.updateBoc(boc);
             this.handleResult(decoded, 'data');
             if (!decoded.success) this.dataField.value = '';
         } else this.dataField.value = '';
-        document.querySelectorAll<HTMLButtonElement>('#schema-tabs button')[abi ? 0 : 1].click();
         this.bocField.value = boc;
         this.inspector.update(boc);
         this.refreshRootInput();
@@ -501,8 +561,13 @@ export class App {
         const link = encodeShareState({
             kind: 'Share',
             schema: {
-                kind: this.schemaTab === 'Tolk ABI' ? 'Schema_abi' : 'Schema_tlb',
-                data: this.schemaTab === 'Tolk ABI' ? this.abiField.value : this.schemaField.value,
+                kind:
+                    this.schemaTab === 'TLB'
+                        ? 'Schema_tlb'
+                        : isAbi(this.tolkField.value)
+                          ? 'Schema_abi'
+                          : 'Schema_tolk',
+                data: this.schemaTab === 'Tolk' ? this.tolkField.value : this.schemaField.value,
             },
             payload:
                 (this.focus === Focus.data || !!this.dataField.value.trim()) &&
@@ -559,7 +624,7 @@ export class App {
             document.getElementById('data-editor')!.hidden = name !== 'JSON';
             this.refreshDataForm();
         });
-        const schemaEditor = () => (this.schemaTab === 'Tolk ABI' ? this.abiField : this.schemaField);
+        const schemaEditor = () => (this.schemaTab === 'Tolk' ? this.tolkField : this.schemaField);
         bindCopy(
             'schema',
             () => schemaEditor().value,
@@ -583,7 +648,7 @@ export class App {
             () => this.inspector.text,
             () => this.inspector.selectText(),
         );
-        tabs('schema-tabs', ['Tolk ABI', 'TLB'], this.schemaTab, (name) => void this.selectSchemaTab(name));
+        tabs('schema-tabs', ['Tolk', 'TLB'], this.schemaTab, (name) => void this.selectSchemaTab(name));
         this.typePanel.addEventListener('toggle', () => void this.refreshTypes());
         this.typeFormat.addEventListener('change', () => void this.refreshTypes());
         this.copyTypes.addEventListener('click', async () => {
@@ -684,6 +749,10 @@ export class App {
 
     private async handleSchemaChange(newSchema: string, abi: boolean) {
         if (abi) this.schemaField.value = '';
+        else {
+            this.tolkField.value = '';
+            this.tolkDocument = undefined;
+        }
         this.samplePicker.value = '';
         this.sampleSource.hidden = true;
         this.sampleSource.removeAttribute('href');
@@ -697,6 +766,10 @@ export class App {
             void this.refreshTypes();
             return;
         }
+        this.applyCurrentInput();
+    }
+
+    private applyCurrentInput() {
         if (this.focus === Focus.data) this.handleDataChange(this.dataField.value);
         else this.handleBocChange(this.bocField.value);
         this.inspector.update(this.bocField.value);

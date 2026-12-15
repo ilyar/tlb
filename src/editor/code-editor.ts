@@ -9,10 +9,11 @@ import {
     foldKeymap,
     HighlightStyle,
     LRLanguage,
+    StreamLanguage,
     syntaxHighlighting,
     syntaxTree,
 } from '@codemirror/language';
-import { Annotation, EditorState, Transaction } from '@codemirror/state';
+import { Annotation, Compartment, EditorState, Transaction } from '@codemirror/state';
 import { Decoration, DecorationSet, EditorView, keymap, placeholder, ViewPlugin, ViewUpdate } from '@codemirror/view';
 import { styleTags, tags } from '@lezer/highlight';
 
@@ -35,7 +36,35 @@ const tlb = LRLanguage.define({
     }),
 });
 
+const tolk = StreamLanguage.define({
+    startState: () => ({ comment: false }),
+    token(stream, state) {
+        if (state.comment || stream.match('/*')) {
+            state.comment = !stream.skipTo('*/');
+            if (state.comment) stream.skipToEnd();
+            else stream.match('*/');
+            return 'comment';
+        }
+        if (stream.match('//')) {
+            stream.skipToEnd();
+            return 'comment';
+        }
+        if (stream.match(/"(?:[^"\\]|\\.)*"/)) return 'string';
+        if (stream.match(/(?:0x[\da-f]+|0b[01]+|\d+)/i)) return 'number';
+        if (
+            stream.match(/(?:type|struct|contract|tolk|fun|import|return|val|var|if|else|while|match|get|enum|const)\b/)
+        )
+            return 'keyword';
+        if (stream.match(/(?:[A-Z]\w*|(?:u?int|bits)\d*|bool|slice|cell|builder|string|address|coins)\b/))
+            return 'typeName';
+        if (stream.match(/\w+(?=\s*:)/)) return 'propertyName';
+        if (!stream.match(/\w+/)) stream.next();
+        return null;
+    },
+});
+
 const colors = HighlightStyle.define([
+    { tag: tags.keyword, class: 'tok-constructor' },
     { tag: tags.propertyName, class: 'tok-key' },
     { tag: tags.typeName, class: 'tok-type' },
     { tag: tags.standard(tags.typeName), class: 'tok-builtin' },
@@ -95,6 +124,16 @@ const external = Annotation.define<boolean>();
 export class CodeEditor {
     private readonly view: EditorView;
     private readonly isAbi: boolean;
+    private readonly language = new Compartment();
+    private jsonMode = false;
+
+    private updateLanguage(doc: string) {
+        if (!this.isAbi) return;
+        const jsonMode = doc.trimStart().startsWith('{');
+        if (this.jsonMode === jsonMode) return;
+        this.jsonMode = jsonMode;
+        this.view.dispatch({ effects: this.language.reconfigure(jsonMode ? [json(), jsonValues] : tolk) });
+    }
 
     constructor(id: 'data' | 'schema' | 'abi', change: (value: string) => void) {
         this.isAbi = id === 'abi';
@@ -102,7 +141,11 @@ export class CodeEditor {
         this.view = new EditorView({
             parent: host,
             extensions: [
-                id === 'schema' ? tlb : [json(), foldGutter(), jsonValues],
+                id === 'schema'
+                    ? tlb
+                    : id === 'abi'
+                      ? [this.language.of(tolk), foldGutter()]
+                      : [json(), foldGutter(), jsonValues],
                 codeFolding({
                     placeholderDOM(view, unfold) {
                         const element = document.createElement('span');
@@ -121,7 +164,7 @@ export class CodeEditor {
                 bracketMatching(),
                 EditorView.lineWrapping,
                 keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap]),
-                placeholder(id === 'data' ? 'Data in JSON' : id === 'abi' ? 'Tolk ABI JSON' : 'TLB schema'),
+                placeholder(id === 'data' ? 'Data in JSON' : id === 'abi' ? 'Tolk source or ABI JSON' : 'TLB schema'),
                 EditorState.tabSize.of(2),
                 EditorView.contentAttributes.of({
                     id,
@@ -131,9 +174,10 @@ export class CodeEditor {
                     autocapitalize: 'off',
                 }),
             ],
-            dispatchTransactions(transactions, view) {
+            dispatchTransactions: (transactions, view) => {
                 view.update(transactions);
                 if (transactions.some((tr) => tr.docChanged && !tr.annotation(external))) {
+                    this.updateLanguage(view.state.doc.toString());
                     change(view.state.doc.toString());
                 }
             },
@@ -151,12 +195,13 @@ export class CodeEditor {
 
     set value(doc: string) {
         if (this.value === doc) return;
+        this.updateLanguage(doc);
         this.view.dispatch({
             changes: { from: 0, to: this.view.state.doc.length, insert: doc },
             selection: { anchor: 0 },
             annotations: [external.of(true), Transaction.addToHistory.of(false)],
         });
-        if (!this.isAbi) return;
+        if (!this.jsonMode) return;
         const state = this.view.state;
         const tree = ensureSyntaxTree(state, state.doc.length, 100);
         for (const property of tree?.topNode.getChild('Object')?.getChildren('Property') ?? []) {

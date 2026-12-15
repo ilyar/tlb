@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <title>TLB Runtime</title>
-    <meta name="description" content="Decode a TON BoC to JSON with TLB or Tolk ABI, edit the data and encode it back to a BoC">
+    <meta name="description" content="Decode a TON BoC to JSON with TLB or Tolk, edit the data and encode it back to a BoC">
     <meta property="og:type" content="website">
     <meta property="og:title" content="TLB Runtime">
-    <meta property="og:description" content="Decode a TON BoC to JSON with TLB or Tolk ABI, edit the data and encode it back to a BoC">
+    <meta property="og:description" content="Decode a TON BoC to JSON with TLB or Tolk, edit the data and encode it back to a BoC">
     <meta property="og:url" content="https://ilyar.github.io/tlb/">
     <meta property="og:image" content="https://ilyar.github.io/tlb/social/preview.png">
     <meta property="og:image:type" content="image/png">
@@ -15,7 +15,7 @@
     <meta property="og:image:alt" content="Tolk ABI converted to TLB with abiToTLB, then a TVM cell decoded with the TLB runtime">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="TLB Runtime">
-    <meta name="twitter:description" content="Decode a TON BoC to JSON with TLB or Tolk ABI, edit the data and encode it back to a BoC">
+    <meta name="twitter:description" content="Decode a TON BoC to JSON with TLB or Tolk, edit the data and encode it back to a BoC">
     <meta name="twitter:image" content="https://ilyar.github.io/tlb/social/preview.png">
     <meta name="twitter:image:alt" content="Tolk ABI converted to TLB with abiToTLB, then a TVM cell decoded with the TLB runtime">
     <link rel="icon" type="image/svg+xml" sizes="any" href="./logo.svg?v=3" />
@@ -43,6 +43,7 @@
                   <button type="button" class="icon-copy" id="copy-schema" aria-label="Copy schema" title="Copy schema"></button>
                 </div>
               </div>
+              <span id="tolk-status" role="status" hidden></span>
               <a id="sample-source" target="_blank" rel="noopener noreferrer" hidden></a>
               <div class="editor-host" id="abi-editor" role="tabpanel" hidden></div>
               <div class="editor-host" id="schema-editor" role="tabpanel"></div>
@@ -94,6 +95,8 @@
                   <select id="type-format" aria-label="Type export format">
                     <option value="json">JSON Schema</option>
                     <option value="typescript">TypeScript</option>
+                    <option value="abi">Tolk ABI</option>
+                    <option value="tlb">TLB</option>
                     <option value="tolk">Tolk</option>
                     <option value="func">FunC (Legacy)</option>
                     <option value="python">Python</option>
@@ -122,6 +125,7 @@
         <p class="app-versions" aria-label="Application versions">
           <span><a href="https://github.com/ilyar/tlb" target="_blank" rel="noreferrer">playground</a> <span id="playground-version">%PLAYGROUND_VERSION%</span></span>
           <span><a href="https://www.npmjs.com/package/@ton-community/tlb-runtime" target="_blank" rel="noreferrer">@ton-community/tlb-runtime</a> <span id="runtime-version">%RUNTIME_VERSION%</span></span>
+          <span><a href="https://www.npmjs.com/package/@ton/tolk-js" target="_blank" rel="noreferrer">@ton/tolk-js</a> <span id="tolk-version">%TOLK_VERSION%</span></span>
           <span><a href="https://npmjs.com/package/@ton/tolk-abi-to-typescript" target="_blank" rel="noreferrer">@ton/tolk-abi-to-typescript</a> <span id="abi-codec-version">%ABI_CODEC_VERSION%</span></span>
           <span><a href="./tlbc/">tlbc</a> <span id="tlbc-version">%TLBC_VERSION%</span></span>
         </p>
