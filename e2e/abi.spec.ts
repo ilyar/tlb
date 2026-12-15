@@ -18,7 +18,7 @@ const runtimeArchive = JSON.parse(readFileSync(new URL('../package.json', import
     '@ton-community/tlb-runtime'
 ];
 const runtimeHash = new URL(runtimeArchive).pathname.split('/').at(-2)!.split('-').at(-1)!.slice(0, 7);
-const tlbcVersion = JSON.parse(readFileSync(require.resolve('@ilyar/tlbc-wasm-snake/package.json'), 'utf8')).version;
+const tlbcVersion = JSON.parse(readFileSync(require.resolve('@ilyar/tlbc/package.json'), 'utf8')).version;
 
 function shareLink(schema: unknown, boc: string) {
     const source = typeof schema === 'string' ? schema : JSON.stringify(schema);

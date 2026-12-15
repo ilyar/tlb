@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const target = fileURLToPath(new URL('../public/tlbc/', import.meta.url));
-const source = dirname(require.resolve('@ilyar/tlbc-wasm-snake/package.json'));
-const version = require('@ilyar/tlbc-wasm-snake/package.json').version;
+const source = dirname(require.resolve('@ilyar/tlbc/package.json'));
+const version = require('@ilyar/tlbc/package.json').version;
 
-const expected = require('../package.json').devDependencies['@ilyar/tlbc-wasm-snake'];
+const expected = require('../package.json').devDependencies['@ilyar/tlbc'];
 if (version !== expected) throw new Error(`Expected tlbc ${expected}, found ${version}`);
 
 const patches = ['001-snake-data.patch', '002-snake-bytes.patch'];

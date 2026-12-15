@@ -4,7 +4,7 @@
 
 Use Node.js 24 and Bun 1.4.5, as configured in [package.json](package.json) and [CI](.github/workflows/build.yml)
 
-Set `NODE_AUTH_TOKEN` in your shell to a GitHub personal access token (classic) with `read:packages` and access to [`@ilyar/tlbc-wasm-snake`](https://github.com/ilyar/tlb/pkgs/npm/tlbc-wasm-snake)
+Set `NODE_AUTH_TOKEN` in your shell to a GitHub personal access token (classic) with `read:packages` and access to [`@ilyar/tlbc`](https://github.com/ilyar/tlb/pkgs/npm/tlbc)
 
 [GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication for npm downloads
 
@@ -120,15 +120,15 @@ Push the patches and build scripts to a branch, then publish the compiler from t
 gh workflow run tlbc-wasm.yml --ref "$(git branch --show-current)" -f profile=experimental -f pull_request=2593
 ```
 
-The workflow downloads the [published package](https://github.com/ilyar/tlb/pkgs/npm/tlbc-wasm-snake) and checks that it matches the build byte for byte
+The workflow downloads the [published package](https://github.com/ilyar/tlb/pkgs/npm/tlbc) and checks that it matches the build byte for byte
 
 The [GitHub release](https://github.com/ilyar/tlb/releases) includes that archive, standalone WASM, patched sources and `SHA256SUMS`
 
 After publication, pin the version and commit `package.json` and `bun.lock`
 
 ```bash
-VERSION=$(npm view @ilyar/tlbc-wasm-snake@experimental version)
-bun add --dev --exact "@ilyar/tlbc-wasm-snake@$VERSION"
+VERSION=$(npm view @ilyar/tlbc@experimental version)
+bun add --dev --exact "@ilyar/tlbc@$VERSION"
 bun install --frozen-lockfile
 bun qa
 ```

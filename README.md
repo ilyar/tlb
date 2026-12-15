@@ -34,7 +34,7 @@ In JSON use hex without `0x`
 
 Compare the same [`MLDSA44_CHKSIGNU` input](https://github.com/ton-blockchain/ton/pull/2671) with [SnakeBytes](https://ilyar.github.io/tlb/#mldsa44), [SnakeData](https://ilyar.github.io/tlb/#mldsa44-data) and [ByteChain](https://ilyar.github.io/tlb/#mldsa44-chain)
 
-[Compare four schemas on the same BoC](https://ilyar.github.io/tlb/tlbc/) and export C++ with [tlbc WASM](https://github.com/ilyar/tlb/pkgs/npm/tlbc-wasm-snake)
+[Compare four schemas on the same BoC](https://ilyar.github.io/tlb/tlbc/) and export C++ with [tlbc WASM](https://github.com/ilyar/tlb/pkgs/npm/tlbc)
 
 ## Share
 

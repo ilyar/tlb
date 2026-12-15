@@ -55,10 +55,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$ENSURE" == true ]]; then
-            version=$(node -p "require('./package.json').devDependencies['@ilyar/tlbc-wasm-snake']")
+            version=$(node -p "require('./package.json').devDependencies['@ilyar/tlbc']")
             [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-snake\.[0-9]+\.pr\.[0-9]+\.[a-f0-9]{7}\.(patches\.)?[a-f0-9]{7}$ ]]
             echo "version=$version" >> "$GITHUB_OUTPUT"
-            if [[ "$(npm view "@ilyar/tlbc-wasm-snake@$version" version)" == "$version" ]] &&
+            if [[ "$(npm view "@ilyar/tlbc@$version" version)" == "$version" ]] &&
                [[ "$(gh release view "tlbc-$version" --json isDraft --jq .isDraft)" == false ]]; then
               echo "Compiler $version already published"
               exit 0
@@ -154,12 +154,12 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check SHA256SUMS
-          archive="ilyar-tlbc-wasm-snake-$VERSION.tgz"
+          archive="ilyar-tlbc-$VERSION.tgz"
           test -s "$archive"
           tar -xOf "$archive" package/README.md > README.md
           grep -Fq 'src/page/tlbc.svg' README.md
           grep -Fq "releases/tag/tlbc-$VERSION" README.md
-          package="@ilyar/tlbc-wasm-snake@$VERSION"
+          package="@ilyar/tlbc@$VERSION"
           if ! npm view "$package" version >/dev/null 2>&1; then
             npm publish "./$archive" --tag experimental --ignore-scripts
           fi
@@ -168,6 +168,28 @@ jobs:
           npm pack "$package" --ignore-scripts --pack-destination verified
           cmp "$archive" "verified/$archive"
           cat registry.json
+      - uses: oven-sh/setup-bun@v2
+        if: inputs.profile == 'experimental'
+        with:
+          bun-version: 1.4.5
+      - name: Verify a clean install from GitHub Packages
+        if: inputs.profile == 'experimental'
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir consumer
+          cd consumer
+          cat > .npmrc <<'EOF'
+          @ilyar:registry=https://npm.pkg.github.com
+          //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+          EOF
+          printf '{"name":"check-tlbc","private":true,"dependencies":{"@ilyar/tlbc":"%s"}}\n' "$VERSION" > package.json
+          bun install --ignore-scripts
+          bun install --frozen-lockfile --ignore-scripts
+          test "$(node -p "require('@ilyar/tlbc/package.json').version")" = "$VERSION"
+          tar -xOf "../release/ilyar-tlbc-$VERSION.tgz" package/tlbc.wasm | cmp - node_modules/@ilyar/tlbc/tlbc.wasm
       - name: Publish immutable compiler release
         env:
           GH_TOKEN: ${{ github.token }}

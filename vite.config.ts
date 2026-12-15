@@ -19,10 +19,8 @@ const abiCodecVersion: string = JSON.parse(
     readFileSync(require.resolve('@ton/tolk-abi-to-typescript/package.json'), 'utf8'),
 ).version;
 
-const tlbcVersion: string = JSON.parse(
-    readFileSync(require.resolve('@ilyar/tlbc-wasm-snake/package.json'), 'utf8'),
-).version;
-const tlbcSource = JSON.parse(readFileSync(require.resolve('@ilyar/tlbc-wasm-snake/source.json'), 'utf8'));
+const tlbcVersion: string = JSON.parse(readFileSync(require.resolve('@ilyar/tlbc/package.json'), 'utf8')).version;
+const tlbcSource = JSON.parse(readFileSync(require.resolve('@ilyar/tlbc/source.json'), 'utf8'));
 
 const demoVersion: string = projectPackage.version;
 const runtimeSource: string = projectPackage.devDependencies['@ton-community/tlb-runtime'];

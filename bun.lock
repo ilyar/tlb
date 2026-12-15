@@ -10,7 +10,7 @@
         "@codemirror/language": "^6.13.1",
         "@codemirror/state": "^6.7.6",
         "@codemirror/view": "^6.44.2",
-        "@ilyar/tlbc-wasm-snake": "2026.8.0-snake.2.pr.2593.e05ed9e.patches.23c2e89",
+        "@ilyar/tlbc": "2026.8.0-snake.3.pr.2593.e05ed9e.patches.23c2e89",
         "@lezer/generator": "^1.8.1",
         "@lezer/highlight": "^1.2.5",
         "@lezer/lr": "^1.4.13",
@@ -152,7 +152,7 @@
 
     "@humanwhocodes/retry": ["@humanwhocodes/retry@0.4.3", "", {}, "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ=="],
 
-    "@ilyar/tlbc-wasm-snake": ["@ilyar/tlbc-wasm-snake@2026.8.0-snake.2.pr.2593.e05ed9e.patches.23c2e89", "https://npm.pkg.github.com/download/@ilyar/tlbc-wasm-snake/2026.8.0-snake.2.pr.2593.e05ed9e.patches.23c2e89/99c05862174fecbd1c4fdd8d5c3bb46f6ffce8d6", {}, "sha512-1jw/rWoGEcc0Y+xHcPNwMBXL5eOqh82cnSAAO85wy4YYbJiBHLZU/Sqdx/qJ/4kcCnyWJOsQ//NOPJj9yoz38w=="],
+    "@ilyar/tlbc": ["@ilyar/tlbc@2026.8.0-snake.3.pr.2593.e05ed9e.patches.23c2e89", "https://npm.pkg.github.com/download/@ilyar/tlbc/2026.8.0-snake.3.pr.2593.e05ed9e.patches.23c2e89/fda803037c98eb6c8f0631251c4250c77b9d2ba8", {}, "sha512-bibd+yeByM7opANdOPf+Ok6turoYHkh0Gsjp8th6alTViPLb0yrODqQx7GF5KiZFQKwLazWmVBb6aOI2+o+cag=="],
 
     "@isaacs/cliui": ["@isaacs/cliui@8.0.2", "", { "dependencies": { "string-width": "^5.1.2", "string-width-cjs": "npm:string-width@^4.2.0", "strip-ansi": "^7.0.1", "strip-ansi-cjs": "npm:strip-ansi@^6.0.1", "wrap-ansi": "^8.1.0", "wrap-ansi-cjs": "npm:wrap-ansi@^7.0.0" } }, "sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA=="],
 
