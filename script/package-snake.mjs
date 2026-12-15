@@ -14,15 +14,15 @@ export function snakePackage(output, upstream) {
         return { name, sha256 };
     });
     const suffix = createHash('sha256').update(JSON.stringify(patches)).digest('hex').slice(0, 7);
-    const version = `${upstream.baseRelease.version}-snake.2.pr.${upstream.pullRequest.number}.${upstream.revision.slice(0, 7)}.patches.${suffix}`;
+    const version = `${upstream.baseRelease.version}-snake.3.pr.${upstream.pullRequest.number}.${upstream.revision.slice(0, 7)}.patches.${suffix}`;
     const source = { ...upstream, profile: 'experimental', patches };
     const readme = readFileSync(new URL('../patch/tlbc/README.md', import.meta.url), 'utf8').replaceAll(
-        '%TLBC_VERSION%',
-        version,
+        'https://github.com/ilyar/tlb/releases',
+        `https://github.com/ilyar/tlb/releases/tag/tlbc-${version}`,
     );
     writeFileSync(join(output, 'README.md'), readme);
     const pkg = {
-        name: '@ilyar/tlbc-wasm-snake',
+        name: '@ilyar/tlbc',
         version,
         description: 'Generate C++ from TLB schemas with SnakeString, SnakeData and SnakeBytes',
         homepage: 'https://ilyar.github.io/tlb/tlbc/',

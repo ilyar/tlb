@@ -1,6 +1,17 @@
 name: Build and publish tlbc WASM
 
 on:
+  workflow_call:
+    inputs:
+      profile:
+        type: string
+        required: true
+      pull_request:
+        type: string
+        required: true
+      ensure:
+        type: boolean
+        default: true
   workflow_dispatch:
     inputs:
       profile:
@@ -21,7 +32,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: check
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          ENSURE: ${{ inputs.ensure }}
+        run: |
+          set -euo pipefail
+          if [[ "$ENSURE" == true ]]; then
+            version=$(node -p "require('./package.json').devDependencies['@ilyar/tlbc']")
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-snake\.[0-9]+\.pr\.[0-9]+\.[a-f0-9]{7}\.(patches\.)?[a-f0-9]{7}$ ]]
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            if [[ "$(npm view "@ilyar/tlbc@$version" version)" == "$version" ]] &&
+               [[ "$(gh release view "tlbc-$version" --json isDraft --jq .isDraft)" == false ]]; then
+              echo "Compiler $version already published"
+              exit 0
+            fi
+            if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_EVENT_NAME" == pull_request ]]; then
+              echo "::error::Publish tlbc $version before updating the playground"
+              exit 1
+            fi
+          fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     container: emscripten/emsdk:4.0.17
@@ -49,6 +100,12 @@ jobs:
           TON_PR: ${{ inputs.pull_request }}
           PROFILE: ${{ inputs.profile }}
         run: node script/package-tlbc-wasm.mjs ton "$RUNNER_TEMP/tlbc" "$TON_PR" "$PROFILE"
+      - name: Check the requested version before compiling
+        if: inputs.ensure
+        env:
+          EXPECTED: ${{ needs.check.outputs.version }}
+          ACTUAL: ${{ steps.source.outputs.version }}
+        run: test "$ACTUAL" = "$EXPECTED"
       - name: Build tlbc
         env:
           BUILD_SCRIPT: ${{ inputs.profile == 'experimental' && 'script/build-snake-wasm.sh' || 'script/build-tlbc-wasm.sh' }}
@@ -97,9 +154,12 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check SHA256SUMS
-          archive="ilyar-tlbc-wasm-snake-$VERSION.tgz"
+          archive="ilyar-tlbc-$VERSION.tgz"
           test -s "$archive"
-          package="@ilyar/tlbc-wasm-snake@$VERSION"
+          tar -xOf "$archive" package/README.md > README.md
+          grep -Fq 'src/page/tlbc.svg' README.md
+          grep -Fq "releases/tag/tlbc-$VERSION" README.md
+          package="@ilyar/tlbc@$VERSION"
           if ! npm view "$package" version >/dev/null 2>&1; then
             npm publish "./$archive" --tag experimental --ignore-scripts
           fi
@@ -108,6 +168,28 @@ jobs:
           npm pack "$package" --ignore-scripts --pack-destination verified
           cmp "$archive" "verified/$archive"
           cat registry.json
+      - uses: oven-sh/setup-bun@v2
+        if: inputs.profile == 'experimental'
+        with:
+          bun-version: 1.4.5
+      - name: Verify a clean install from GitHub Packages
+        if: inputs.profile == 'experimental'
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir consumer
+          cd consumer
+          cat > .npmrc <<'EOF'
+          @ilyar:registry=https://npm.pkg.github.com
+          //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+          EOF
+          printf '{"name":"check-tlbc","private":true,"dependencies":{"@ilyar/tlbc":"%s"}}\n' "$VERSION" > package.json
+          bun install --ignore-scripts
+          bun install --frozen-lockfile --ignore-scripts
+          test "$(node -p "require('@ilyar/tlbc/package.json').version")" = "$VERSION"
+          tar -xOf "../release/ilyar-tlbc-$VERSION.tgz" package/tlbc.wasm | cmp - node_modules/@ilyar/tlbc/tlbc.wasm
       - name: Publish immutable compiler release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -121,6 +203,7 @@ jobs:
           sha256sum --check SHA256SUMS
           tag="$TLBC_TAG"
           if gh release view "$tag" > /dev/null 2>&1; then
+            test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = false
             echo "Release $tag already exists, leaving its assets unchanged"
             exit 0
           fi

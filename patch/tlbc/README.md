@@ -9,7 +9,7 @@ Generate C++ from TLB schemas with the WebAssembly build of `tlbc`
 [Sign in to GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages) with `read:packages`
 
 ```sh
-npm install --registry=https://npm.pkg.github.com @ilyar/tlbc-wasm-snake@experimental
+npm install --registry=https://npm.pkg.github.com @ilyar/tlbc@experimental
 ```
 
-Compile the generated C++ with the [matching patched TON sources](https://github.com/ilyar/tlb/releases/tag/tlbc-%TLBC_VERSION%)
+Compile the generated C++ with the [matching patched TON sources](https://github.com/ilyar/tlb/releases)
