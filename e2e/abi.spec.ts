@@ -48,6 +48,10 @@ test('loads the ABI codec only when opening ABI and displays installed versions'
     await expect(page.locator('.ilyar-colophon')).toHaveAttribute('href', 'https://github.com/ilyar');
     await expect(page.locator('#abi-codec-version')).toHaveText(codecVersion);
     await expect(page.locator('#tlbc-version')).toHaveText(tlbcVersion);
+    await expect(page.getByRole('link', { name: 'SnakeData and SnakeBytes patches' })).toHaveAttribute(
+        'href',
+        './tlbc/#patches',
+    );
     await expect(page.getByRole('link', { name: 'tlbc', exact: true })).toHaveAttribute('href', './tlbc/');
     await expect(page.getByRole('link', { name: 'TLB Runtime', exact: true })).toHaveAttribute(
         'href',

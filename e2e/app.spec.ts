@@ -1197,6 +1197,11 @@ test('exports SnakeBytes and SnakeData with the same C++ compiler', async ({ pag
         'https://github.com/ton-blockchain/ton/pull/2593',
     );
     await expect(page.getByRole('heading', { name: 'Snake types' })).toBeVisible();
+    await expect(page.locator('#patches')).toHaveText('Playground patches');
+    await expect(page.getByRole('link', { name: 'e05ed9e' })).toHaveAttribute(
+        'href',
+        'https://github.com/ton-blockchain/ton/commit/e05ed9eb8681d3b008b128d0feae8e2594df382d',
+    );
     await page.getByRole('link', { name: 'SnakeBytes 129' }).click();
     const form = page.locator('#data-form');
     await expect(form).toContainText('129 bytes · 2 cells');

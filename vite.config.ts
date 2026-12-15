@@ -22,8 +22,7 @@ const abiCodecVersion: string = JSON.parse(
 const tlbcVersion: string = JSON.parse(
     readFileSync(require.resolve('@ilyar/tlbc-wasm-snake/package.json'), 'utf8'),
 ).version;
-const tlbcPrUrl: string = JSON.parse(readFileSync(require.resolve('@ilyar/tlbc-wasm-snake/source.json'), 'utf8'))
-    .pullRequest.url;
+const tlbcSource = JSON.parse(readFileSync(require.resolve('@ilyar/tlbc-wasm-snake/source.json'), 'utf8'));
 
 const demoVersion: string = projectPackage.version;
 const runtimeSource: string = projectPackage.devDependencies['@ton-community/tlb-runtime'];
@@ -66,7 +65,10 @@ export default {
                     .replaceAll('%RUNTIME_RELEASE_URL%', runtimeReleaseUrl)
                     .replaceAll('%ABI_CODEC_VERSION%', abiCodecVersion)
                     .replaceAll('%TLBC_VERSION%', tlbcVersion)
-                    .replaceAll('%TLBC_PR_URL%', tlbcPrUrl);
+                    .replaceAll('%TLBC_PR_URL%', tlbcSource.pullRequest.url)
+                    .replaceAll('%TLBC_PR_NUMBER%', String(tlbcSource.pullRequest.number))
+                    .replaceAll('%TLBC_COMMIT_URL%', `${tlbcSource.repository}/commit/${tlbcSource.revision}`)
+                    .replaceAll('%TLBC_REVISION%', tlbcSource.revision.slice(0, 7));
             },
         },
         lezer(),

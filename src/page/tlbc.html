@@ -54,17 +54,18 @@
     <h2>C++ export</h2>
     <p>Select <code>C++</code> in <code>Export types</code> to generate code with <code>tlbc %TLBC_VERSION%</code></p>
     <p>Use the matching patched C++ library to compile the generated files</p>
-    <h2>Sources</h2>
-    <ul class="examples">
-      <li><a href="%TLBC_PR_URL%">TON PR #2593</a><span>Proposes built-in SnakeString support for UTF-8 text in tlbc</span></li>
-      <li><a href="https://github.com/ton-blockchain/ton/pull/2671">TON PR #2671</a><span>Proposes ML-DSA-44 verification and specifies the signature and public key sizes</span></li>
-      <li><a href="https://github.com/ton-blockchain/TEPs/blob/master/text/0064-token-data-standard.md#data-serialization">TEP-64</a><span>Defines <code>SnakeData ~n</code> for token metadata with <code>n</code> as the output depth</span></li>
-      <li><a href="%RUNTIME_RELEASE_URL%">tlb-runtime %RUNTIME_VERSION%</a><span>Reads and writes both binary types as hex or Uint8Array</span></li>
-    </ul>
-    <h2>Playground compiler patches</h2>
+    <h2>Compiler sources</h2>
+    <p><a href="%TLBC_PR_URL%">TON PR #%TLBC_PR_NUMBER%</a> at <a href="%TLBC_COMMIT_URL%"><code>%TLBC_REVISION%</code></a> adds SnakeString for UTF-8 text</p>
+    <h2 id="patches">Playground patches</h2>
     <ul class="examples">
       <li><a href="./001-snake-data.patch">SnakeData patch</a><span>Adds variable-length bytes without a depth parameter or metadata prefix</span></li>
       <li><a href="./002-snake-bytes.patch">SnakeBytes patch</a><span>Adds a fixed byte count and requires 127 bytes in each non-final cell</span></li>
+    </ul>
+    <h2>Example references</h2>
+    <ul class="examples">
+      <li><a href="https://github.com/ton-blockchain/ton/pull/2671">TON PR #2671</a><span>Proposes ML-DSA-44 verification and specifies the signature and public key sizes</span></li>
+      <li><a href="https://github.com/ton-blockchain/TEPs/blob/master/text/0064-token-data-standard.md#data-serialization">TEP-64</a><span>Defines <code>SnakeData ~n</code> for token metadata with <code>n</code> as the output depth</span></li>
+      <li><a href="%RUNTIME_RELEASE_URL%">tlb-runtime %RUNTIME_VERSION%</a><span>Reads and writes both binary types as hex or Uint8Array</span></li>
     </ul>
     <footer>
       <a href="https://github.com/ilyar/tlb/releases/tag/tlbc-%TLBC_VERSION%">Compiler release</a>
