@@ -629,6 +629,34 @@ test('uses the same numeric root argument for decoding and both type exports', a
     await expect(page.locator('#type-output')).toHaveText(/export type Tree_1_1 =/);
 });
 
+test('shares the Data column between ML-DSA-44 fields and exported code', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('./#mldsa44');
+    const signature = page.locator('#data-form textarea').first();
+    const summary = page.locator('#type-panel summary');
+    const output = page.locator('#type-output');
+    const bottomGap = (selector: string) =>
+        page
+            .locator(selector)
+            .evaluate(
+                (element) =>
+                    element.closest('.data-field')!.getBoundingClientRect().bottom -
+                    element.getBoundingClientRect().bottom,
+            );
+    await expect(signature).toBeVisible();
+    const initialHeight = (await signature.boundingBox())!.height;
+    expect(await bottomGap('#type-panel')).toBeLessThan(16);
+    await summary.click();
+    await expect(output).toContainText('MlDsa44');
+    expect((await signature.boundingBox())!.height).toBeLessThan(initialHeight);
+    expect(await bottomGap('#type-output')).toBeLessThan(16);
+    const codeHeight = (await output.boundingBox())!.height;
+    await page.setViewportSize({ width: 1440, height: 1200 });
+    expect((await output.boundingBox())!.height).toBeGreaterThan(codeHeight);
+    await summary.click();
+    expect((await signature.boundingBox())!.height).toBeGreaterThan(initialHeight);
+});
+
 test('fills available form height with a SnakeString textarea', async ({ page }) => {
     await page.goto('./#inline-snakestring');
     const form = page.locator('#data-form');
