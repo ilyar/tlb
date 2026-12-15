@@ -4,9 +4,11 @@
 
 Use Node.js 24 and Bun 1.4.5, as configured in [package.json](package.json) and [CI](.github/workflows/build.yml)
 
-Set `NODE_AUTH_TOKEN` in your shell to a GitHub personal access token (classic) with `read:packages` and access to `@ilyar/tlbc-wasm-snake`
+Set `NODE_AUTH_TOKEN` in your shell to a GitHub personal access token (classic) with `read:packages` and access to [`@ilyar/tlbc-wasm-snake`](https://github.com/ilyar/tlb/pkgs/npm/tlbc-wasm-snake)
 
-[GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication for npm downloads, the project [npm configuration](.npmrc) sends the token only to `npm.pkg.github.com`
+[GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication for npm downloads
+
+[.npmrc](.npmrc) scopes the token to `npm.pkg.github.com`
 
 Run from the repository root:
 
@@ -112,17 +114,17 @@ Commit the source and generated `share.abi.json` together, `bun qa` checks that 
 
 The [tlbc workflow](.github/workflows/tlbc-wasm.yml) builds the compiler with Emscripten 4.0.17 and checks C++ generation before publishing
 
-Publish a new compiler from a branch with the patches and build scripts first
+Push the patches and build scripts to a branch, then publish the compiler from that branch
 
 ```bash
 gh workflow run tlbc-wasm.yml --ref "$(git branch --show-current)" -f profile=experimental -f pull_request=2593
 ```
 
-Wait for the workflow to publish `@ilyar/tlbc-wasm-snake` to GitHub Packages, download the npm archive and compare it byte for byte with the build
+The workflow downloads the [published package](https://github.com/ilyar/tlb/pkgs/npm/tlbc-wasm-snake) and checks that it matches the build byte for byte
 
 The [GitHub release](https://github.com/ilyar/tlb/releases) includes that archive, standalone WASM, patched sources and `SHA256SUMS`
 
-Pin the published version and commit both `package.json` and `bun.lock`
+After publication, pin the version and commit `package.json` and `bun.lock`
 
 ```bash
 VERSION=$(npm view @ilyar/tlbc-wasm-snake@experimental version)
@@ -139,7 +141,7 @@ The `upstream` profile builds the unmodified TON PR for comparison and publishes
 
 Open [Snake types](src/page/tlbc.html) at `/tlbc/` to compare four schemas on the same BoC
 
-The `experimental` workflow profile pins [TON PR #2593 at e05ed9e](https://github.com/ton-blockchain/ton/tree/e05ed9eb8681d3b008b128d0feae8e2594df382d), applies the two patches in `patch/tlbc` and builds `@ilyar/tlbc-wasm-snake`
+The `experimental` profile applies the [SnakeData and SnakeBytes patches](patch/tlbc) to [TON PR #2593](https://github.com/ton-blockchain/ton/pull/2593) at [e05ed9e](https://github.com/ton-blockchain/ton/tree/e05ed9eb8681d3b008b128d0feae8e2594df382d)
 
 Use the matching patched C++ library when compiling the generated code
 
@@ -159,7 +161,9 @@ The build writes the site to `dist` and renders [the main preview](public/social
 
 The [release workflow](.github/workflows/release.yml) checks the exact compiler version in GitHub Packages and GitHub Releases before QA, Chromium tests, the build and the Codeberg mirror
 
-On `main` the workflow publishes a missing compiler only if its calculated version matches the pin, pull requests require an existing release
+On `main` the workflow publishes a missing compiler only when the build version matches the pin
+
+Pull requests require an existing release
 
 GitHub Pages and Codeberg Pages receive the verified build after all checks pass
 

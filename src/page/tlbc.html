@@ -32,7 +32,7 @@
     <figure>
       <figcaption>129 bytes of text in two cells</figcaption>
       <div class="chain">
-        <div><small>First cell · 127 bytes</small><code>127 copies of a</code></div>
+        <div><small>First cell · 127 bytes</small><code>a repeated 127 times</code></div>
         <span aria-label="Reference">→</span>
         <div><small>Last cell · 2 bytes</small><code>bc</code></div>
       </div>
@@ -44,16 +44,17 @@
       <li><a href="../#snake-chain">ByteChain 129 2</a><span>Describe the same layout with two TLB constructors</span></li>
     </ul>
     <h2>ML-DSA-44</h2>
-    <p>The playground checks the layout of a 2420-byte signature and a 1312-byte public key without verifying the signature</p>
-    <p>Remove one byte from the signature and try to encode it</p>
+    <p>Compare the layout of a 2420-byte signature and a 1312-byte public key</p>
+    <p>Remove one byte from the signature and encode it again</p>
     <ul class="examples">
       <li><a href="../#mldsa44">SnakeBytes</a><span>Requires exactly 2420 bytes</span></li>
       <li><a href="../#mldsa44-data">SnakeData</a><span>Accepts the shorter signature</span></li>
       <li><a href="../#mldsa44-chain">ByteChain</a><span>Requires 2420 bytes across 20 cells</span></li>
     </ul>
+    <p>The playground checks serialization only</p>
     <h2>C++ export</h2>
     <p>Select <code>C++</code> in <code>Export types</code> to generate code with <code>tlbc %TLBC_VERSION%</code></p>
-    <p>Use the matching patched C++ library to compile the generated files</p>
+    <p>Compile the generated files with the patched C++ library from the <a href="https://github.com/ilyar/tlb/releases/tag/tlbc-%TLBC_VERSION%">compiler release</a></p>
     <h2>Compiler sources</h2>
     <p><a href="%TLBC_PR_URL%">TON PR #%TLBC_PR_NUMBER%</a> at <a href="%TLBC_COMMIT_URL%"><code>%TLBC_REVISION%</code></a> adds SnakeString for UTF-8 text</p>
     <h2 id="patches">Playground patches</h2>
@@ -68,7 +69,6 @@
       <li><a href="%RUNTIME_RELEASE_URL%">tlb-runtime %RUNTIME_VERSION%</a><span>Reads and writes both binary types as hex or Uint8Array</span></li>
     </ul>
     <footer>
-      <a href="https://github.com/ilyar/tlb/releases/tag/tlbc-%TLBC_VERSION%">Compiler release</a>
       <a href="./build-tlbc-wasm.sh">Build script</a>
       <a href="./source.json">Build metadata</a>
     </footer>

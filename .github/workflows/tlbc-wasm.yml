@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           if [[ "$ENSURE" == true ]]; then
             version=$(node -p "require('./package.json').devDependencies['@ilyar/tlbc-wasm-snake']")
-            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-snake\.[0-9]+\.pr\.[0-9]+\.[a-f0-9]{7}\.[a-f0-9]{7}$ ]]
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-snake\.[0-9]+\.pr\.[0-9]+\.[a-f0-9]{7}\.(patches\.)?[a-f0-9]{7}$ ]]
             echo "version=$version" >> "$GITHUB_OUTPUT"
             if [[ "$(npm view "@ilyar/tlbc-wasm-snake@$version" version)" == "$version" ]] &&
                [[ "$(gh release view "tlbc-$version" --json isDraft --jq .isDraft)" == false ]]; then
@@ -156,6 +156,9 @@ jobs:
           sha256sum --check SHA256SUMS
           archive="ilyar-tlbc-wasm-snake-$VERSION.tgz"
           test -s "$archive"
+          tar -xOf "$archive" package/README.md > README.md
+          grep -Fq 'src/page/tlbc.svg' README.md
+          grep -Fq "releases/tag/tlbc-$VERSION" README.md
           package="@ilyar/tlbc-wasm-snake@$VERSION"
           if ! npm view "$package" version >/dev/null 2>&1; then
             npm publish "./$archive" --tag experimental --ignore-scripts

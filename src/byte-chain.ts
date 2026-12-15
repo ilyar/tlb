@@ -49,7 +49,7 @@ export function byteChainFields<T>(runtime: TLBRuntime<T>) {
     const counted =
         declarations.includes('last$_{m:#}{m<=127}data:(bits(m*8))=ByteChainm1;') &&
         declarations.includes('more$_{m:#}{n:#}{1<=m}data:bits1016next:^(ByteChainm(n+1))=ByteChain(m+127)(n+2);');
-    // Shared links may still contain the original single-argument schema
+    // Older share links use ByteChain with one argument
     const legacy =
         declarations.includes('last$_{n:#}{n<=127}data:(bits(n*8))=ByteChainn;') &&
         declarations.includes('more$_{n:#}{n>0}data:bits1016next:^(ByteChainn)=ByteChain(n+127);');

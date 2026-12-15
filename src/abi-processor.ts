@@ -265,7 +265,7 @@ export class AbiProcessor {
 
     async toTLB(): Promise<string> {
         const { abiToTLB } = await import('@ton-community/tlb-runtime/tolk-abi');
-        // The ABI converter emits this declaration, but tlbc now provides SnakeString as a builtin.
+        // Remove the duplicate declaration because tlbc defines SnakeString
         return abiToTLB(JSON.parse(this.source)).replace(/^string#_ tail:Any = SnakeString;\r?\n?/m, '');
     }
 

@@ -1,38 +1,46 @@
 <p align="center">
-    <img src="https://raw.githubusercontent.com/ilyar/tlb/refs/heads/main/public/social/preview.svg" alt="TLB playground for decode and encode TVM cells" />
+    <img src="https://raw.githubusercontent.com/ilyar/tlb/refs/heads/main/public/social/preview.svg" alt="Decode and encode TVM cells" />
 </p>
 
 Open the [playground](https://ilyar.github.io/tlb/) and choose a sample or paste a TLB schema or Tolk ABI
 
 - Paste a BoC to decode it into JSON
 - Edit Data through the form or JSON editor to encode it back into a BoC
-- Use Decode as to select a root type, TLB infers the type and ABI uses message and storage types
+- Choose a root type in `Decode as` when the schema allows several
 - Inspect cell bits, references, depth and hashes in Fift, then copy the listing to rebuild the cells
 - Export types and copy the generated declarations
 
 ## Schema formats
 
-The active schema tab selects the codec: TLB uses the TLB runtime, Tolk ABI uses the official Tolk codec
+The TLB tab uses [TLB Runtime](https://www.npmjs.com/package/@ton-community/tlb-runtime) and the Tolk ABI tab uses the [official Tolk codec](https://www.npmjs.com/package/@ton/tolk-abi-to-typescript)
 
-Switching from ABI to TLB converts the schema on request and decodes the current cell with the TLB runtime, the original ABI remains available in its tab
+Switch from Tolk ABI to TLB to convert the schema and decode the current cell
 
-If conversion fails, return to Tolk ABI to continue with the original document
+The original ABI stays in its tab even if conversion fails
 
 To use ABI with a TLB schema, open the original contract ABI in the Tolk ABI tab
 
-ABI integers appear as decimal strings in Data, keep `$` discriminators and any `kind` fields when editing
+Data shows ABI integers as decimal strings
 
-Edit the signature and public key in the [ML-DSA-44 sample](https://ilyar.github.io/tlb/#mldsa44) as hex or Base64 in Form, use hex without `0x` in JSON
+Keep `$` discriminators and `kind` fields when editing JSON
 
-Compare the same MLDSA44_CHKSIGNU input with [SnakeBytes](https://ilyar.github.io/tlb/#mldsa44), [SnakeData](https://ilyar.github.io/tlb/#mldsa44-data) and [ByteChain](https://ilyar.github.io/tlb/#mldsa44-chain)
+TypeScript export generates types for TLB and a contract wrapper for Tolk ABI
 
-TypeScript export produces types for TLB or a contract wrapper for ABI, other exports use the TLB model
+## Binary data
+
+Edit the signature and public key in the [ML-DSA-44 sample](https://ilyar.github.io/tlb/#mldsa44) as hex or Base64 in Form
+
+In JSON use hex without `0x`
+
+Compare the same [`MLDSA44_CHKSIGNU` input](https://github.com/ton-blockchain/ton/pull/2671) with [SnakeBytes](https://ilyar.github.io/tlb/#mldsa44), [SnakeData](https://ilyar.github.io/tlb/#mldsa44-data) and [ByteChain](https://ilyar.github.io/tlb/#mldsa44-chain)
+
+[Compare four schemas on the same BoC](https://ilyar.github.io/tlb/tlbc/) and export C++ with [tlbc WASM](https://github.com/ilyar/tlb/pkgs/npm/tlbc-wasm-snake)
 
 ## Share
 
 Share creates a link with the schema and selected editor contents, including unfinished input
 
-Open the [TLB Share example](https://ilyar.github.io/tlb/#tlb-share) to inspect a link payload, switch to Tolk ABI to open the equivalent ABI document
+Open the [Share example](https://ilyar.github.io/tlb/#tlb-share) to inspect a link payload in TLB and Tolk ABI
 
 ## Project
 
