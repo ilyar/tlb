@@ -2,7 +2,7 @@ import { Buffer } from 'buffer';
 
 import { compileTolk } from './compile-tolk';
 
-// tolk-js uses Buffer to decode its embedded WASM when window is unavailable.
+// tolk-js needs Buffer to decode its embedded WASM in a worker
 Object.assign(globalThis, { Buffer });
 globalThis.onmessage = async ({ data: { id, source } }) => {
     try {

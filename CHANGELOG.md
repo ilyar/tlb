@@ -5,8 +5,8 @@
 ### Added
 
 - Compile Tolk in a browser worker and export the ABI or TLB schema
-- Share Tolk source alongside a BoC or unfinished Data
-- Compare SnakeData, SnakeBytes and ByteChain in TLB and Tolk using the ML-DSA-44 test vector
+- Share Tolk source with a BoC or unfinished JSON
+- Compare SnakeData, SnakeBytes and ByteChain in TLB and Tolk with the [ML-DSA-44 test vector](https://github.com/ton-blockchain/ton/pull/2671)
 - Publish the experimental tlbc WASM package to GitHub Packages before deploying the playground
 - Compare SnakeString, SnakeData, SnakeBytes and ByteChain on the same BoC from the tlbc page
 - Edit SnakeData and SnakeBytes as hex or byte arrays and export C++ with the experimental tlbc build

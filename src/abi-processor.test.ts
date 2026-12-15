@@ -54,7 +54,7 @@ test('bounds failed union hydration and resets the work limit for the next edit'
     const before = processor.state.boc;
     const lookup = jest.spyOn(processor.ctx.symbols, 'tyByIdx');
     try {
-        // Also fail deterministically if the work limit ever stops propagating through unions.
+        // Bound the test even if nested unions lose the work limit
         const original = lookup.getMockImplementation()!;
         lookup.mockImplementation((...args) => {
             if (lookup.mock.calls.length > 50000) throw new Error('Unbounded type lookup');

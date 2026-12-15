@@ -49,5 +49,5 @@ struct (0x01) Share {
     payload: Payload
 }
 
-// Schema-only contract for ABI generation.
+// The empty handler lets Tolk generate the ABI
 fun onInternalMessage() {}

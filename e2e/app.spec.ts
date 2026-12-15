@@ -376,7 +376,7 @@ test('shows the entire integer range error and clears it after correction', asyn
         await page.setViewportSize({ width, height: 640 });
         await error.scrollIntoViewIfNeeded();
         await expect(error).toBeInViewport();
-        await expect(editor).toHaveAccessibleDescription('Value 128 is outside the range for uint7. Use 0 to 127.');
+        await expect(editor).toHaveAccessibleDescription('Value 128 is outside the uint7 range of 0 to 127');
         expect(await error.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)).toBe(
             true,
         );
@@ -580,7 +580,7 @@ test('Share uses BoC for valid Data and preserves unfinished Data', async ({ pag
     }
 });
 
-test('requests the original ABI when switching from TL-B and preserves the cell', async ({ page }) => {
+test('keeps the cell when a TLB schema has no Tolk source', async ({ page }) => {
     await openBoc(page, '_ x:uint1 = First; _ y:uint1 = Second;', 'te6cckEBAQEAAwAAAcCO6ba2');
     const boc = await page.locator('#boc').inputValue();
     await page.locator('#schema-tabs').getByText('Tolk').click();
@@ -812,7 +812,7 @@ test('exports Share to C++ with builtin SnakeString', async ({ page }) => {
     await expect(page.locator('#copy-types')).toBeEnabled();
 });
 
-test('exports Share from Tolk ABI to C++ with builtin SnakeString', async ({ page }) => {
+test('exports Share from Tolk to C++ with built-in SnakeString', async ({ page }) => {
     await page.goto('./#tlb-share');
     await page.locator('#schema-tabs').getByText('Tolk', { exact: true }).click();
     await expect(page.locator('#abi')).toContainText('contract Share');

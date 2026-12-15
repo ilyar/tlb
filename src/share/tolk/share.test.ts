@@ -5,7 +5,7 @@ import type { Payload, Share } from './share.d';
 import { decodeShareCell as decodeTlb, encodeShareCell as encodeTlb } from '../tlb/share';
 import type { Share as TlbShare } from '../tlb/share.d';
 
-// Only the JS discriminator differs; the Share wire layout must stay identical.
+// Map the JS discriminator before comparing the two Share codecs
 function tlbValue(value: unknown): unknown {
     if (value instanceof Cell || !value || typeof value !== 'object') return value;
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key === '$' ? 'kind' : key, tlbValue(item)]));

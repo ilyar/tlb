@@ -43,7 +43,7 @@ describe('documentation samples', () => {
         }
     });
 
-    // TON cells can be independently allocated while representing the same bits and references.
+    // Compare cells by content
     expect.addEqualityTesters([
         (left, right) => (left instanceof Cell && right instanceof Cell ? left.equals(right) : undefined),
         function (left, right) {
@@ -61,7 +61,7 @@ describe('documentation samples', () => {
         const input = root.beginParse();
         expect(input.loadBuffer(32)).toEqual(Buffer.from(Array.from({ length: 32 }, (_, i) => i)));
 
-        // Runtime exact mode checks the root only. TVM consumes every referenced cell exactly.
+        // Check every referenced cell because exact mode only checks the root
         for (const size of [2420, 1312]) {
             let chunk = input.loadRef().beginParse();
             let remaining = size;
@@ -97,7 +97,7 @@ describe('documentation samples', () => {
         }
         const encoded = processor.updateData(processor.state.data);
         if (!encoded.success) throw encoded.error;
-        // The parsing fixture uses a longer label for the same dictionary.
+        // The parsing fixture uses a longer label for the same dictionary
         const canonical =
             sample.title === 'Hashmap parsing example'
                 ? samples.find(({ title }) => title === 'Hashmap')!.boc

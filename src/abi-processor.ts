@@ -22,7 +22,7 @@ function object(value: unknown): Record<string, unknown> {
     return value as Record<string, unknown>;
 }
 
-// Convert before JSON.stringify so Address.toJSON cannot hide the original type.
+// Convert addresses before JSON.stringify calls Address.toJSON
 function jsonValue(value: unknown): unknown {
     if (value === undefined) return null;
     if (typeof value === 'bigint') return value.toString();
@@ -116,7 +116,7 @@ export class AbiProcessor {
                     slice.endParse();
                     const chains = abiByteChains(this.ctx, index);
                     if (Array.from(chains.values()).some((spec) => spec.kind === 'chunks')) {
-                        // The ABI codec checks the root only. Reject trailing data in referenced chunks.
+                        // Repack the root to detect trailing data in referenced chunks
                         const builder = beginCell();
                         packToBuilderDynamic(this.ctx, index, value, builder);
                         if (!builder.endCell().equals(this.cell)) throw new Error('Unexpected data in a byte chain');
@@ -222,8 +222,7 @@ export class AbiProcessor {
             case 'union': {
                 if (value === null) return null;
                 const obj = object(value);
-                // The official packer remains authoritative about labels and prefixes.
-                // Trying the typed variants also handles generic union labels without replacing `$`.
+                // Let the ABI codec check each variant while preserving its `$` label
                 for (const variant of ty.variants) {
                     for (const wrapped of [false, true]) {
                         if (wrapped && !Object.hasOwn(obj, 'value') && obj.$ !== 'void') continue;
@@ -234,7 +233,7 @@ export class AbiProcessor {
                             return candidate;
                         } catch (error) {
                             if (error instanceof HydrationLimitError) throw error;
-                            /* Try the next declared representation. */
+                            /* Try the next variant */
                         }
                     }
                 }

@@ -184,10 +184,7 @@ export class App {
         if (abi && !this.tolkField.value.trim()) this.tolkField.value = pairedSource(this.schemaField.value);
         const source = abi ? this.tolkField.value : this.schemaField.value;
         if (abi && !source.trim()) {
-            this.showFieldNotice(
-                'Not supported: no Tolk source for this schema. Paste Tolk source or ABI JSON.',
-                'abi',
-            );
+            this.showFieldNotice('Not supported for this schema\nPaste Tolk source or ABI JSON', 'abi');
             this.refreshRootInput();
             return;
         }
@@ -195,7 +192,7 @@ export class App {
             if (revision + 1 === this.schemaRevision) this.refreshRootInput();
             return;
         }
-        // Each codec reads the common cell into its own JSON representation.
+        // Decode the same cell with the selected codec
         this.typeOptions = {};
         if (this.bocField.value.trim()) this.handleBocChange(this.bocField.value);
         else this.refreshRootInput();
@@ -256,7 +253,7 @@ export class App {
         if (!runtime) {
             this.form.textContent = this.schemaUnsupported
                 ? 'Not supported in this format'
-                : 'Enter a valid schema to edit the form.';
+                : 'Enter a valid schema to edit the form';
             return;
         }
         try {
@@ -272,7 +269,7 @@ export class App {
                 this.editData(value);
             });
         } catch {
-            this.form.textContent = 'Use the JSON tab to edit this value.';
+            this.form.textContent = 'Edit this value in JSON';
         }
     }
     private readonly bocField = document.querySelector<HTMLTextAreaElement>('#boc')!;
@@ -580,12 +577,12 @@ export class App {
             return url.href;
         });
 
-        // Start clipboard.write during the click. Safari checks activation before compression finishes.
+        // Safari requires clipboard.write during the click, before compression finishes
         const clipboard = navigator.clipboard;
         const copy = async () => {
             if (clipboard?.write && typeof window.ClipboardItem !== 'undefined') {
                 const text = link.then((href) => new Blob([href], { type: 'text/plain' }));
-                // The browser can reject the write before consuming the item's promise.
+                // A rejected write can leave the clipboard item unread
                 void text.catch(() => {});
                 await clipboard.write([new window.ClipboardItem({ 'text/plain': text })]);
             } else if (clipboard?.writeText) {
@@ -608,7 +605,7 @@ export class App {
             if (copied) showCopied(button, 'Link copied to clipboard');
             status.classList.remove('field-error');
             status.textContent = copied ? '' : 'Copy this link';
-            if (href.length > 4000) status.textContent += ' · This link exceeds 4,000 characters.';
+            if (href.length > 4000) status.textContent += ' · Link exceeds 4,000 characters';
         } catch (error) {
             if (revision === this.fragmentRevision) {
                 status.classList.add('field-error');
@@ -659,7 +656,7 @@ export class App {
             } catch {
                 if (revision !== this.typeRevision) return;
                 window.getSelection()?.selectAllChildren(this.typeOutput);
-                this.typeError.textContent = 'Copy the selected text.';
+                this.typeError.textContent = 'Copy the selected text';
             }
         });
         document.querySelector('#share-schema')!.addEventListener('click', () => this.share('schema'));
@@ -798,7 +795,7 @@ export class App {
         this.refreshRootInput();
         this.hideFieldError('boc');
         if (!result.success) this.bocField.value = '';
-        // Keep the edited JSON verbatim, including trailing whitespace and the current selection.
+        // Preserve whitespace and the current selection in the JSON editor
         if (result.success) {
             this.hideFieldError('data');
             this.bocField.value = result.value.boc;
@@ -834,7 +831,7 @@ export class App {
         if (overflow && Number(overflow[2]) <= 1023) {
             const [, value, bits] = overflow;
             const max = (1n << BigInt(bits)) - 1n;
-            errorSpan.textContent = `Value ${value} is outside the range for uint${bits}. Use 0 to ${max}.`;
+            errorSpan.textContent = `Value ${value} is outside the uint${bits} range of 0 to ${max}`;
         } else {
             errorSpan.textContent = message;
         }

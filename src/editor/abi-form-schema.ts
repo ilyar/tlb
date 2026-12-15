@@ -3,7 +3,7 @@ import { renderTy, type DynamicCtx } from '@ton/tolk-abi-to-typescript';
 import { abiByteChains } from '../abi-byte-chain';
 import type { FormSchema } from './form-schema';
 
-// Unknown representations stay editable as JSON rather than guessing their wire type.
+// Use JSON for types the form cannot display
 export function abiFormSchema(ctx: DynamicCtx, root: number): FormSchema {
     const definitions: Record<string, FormSchema> = {};
     function field(index: number, depth = 0): FormSchema {
@@ -43,7 +43,7 @@ export function abiFormSchema(ctx: DynamicCtx, root: number): FormSchema {
                 break;
             }
             case 'union':
-                // Struct unions use each structure's native `$` discriminator.
+                // Keep the `$` discriminator of each struct in the union
                 if (ty.variants.every((v) => ctx.symbols.tyByIdx(v.variant_ty_idx).kind === 'StructRef'))
                     node.oneOf = ty.variants.map((v) => next(v.variant_ty_idx));
                 break;

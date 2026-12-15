@@ -48,7 +48,7 @@ export class TolkDocument {
             import('./abi-processor'),
             json ? this.source : tolkAbi(this.source),
         ]);
-        // A contract can have a valid ABI without any serializable roots.
+        // Allow ABI export even when the contract declares no root type
         if (!json) this.abi = abi;
         const processor = new AbiProcessor(abi);
         this.abi = abi;

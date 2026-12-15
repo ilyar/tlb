@@ -153,7 +153,7 @@ export class CodeEditor {
                         element.textContent = '…';
                         element.setAttribute('aria-label', view.state.phrase('folded code'));
                         element.title = view.state.phrase('unfold');
-                        // Keep WebKit from starting a selection and swallowing the click.
+                        // Prevent text selection from swallowing the click in WebKit
                         element.onmousedown = (event) => event.preventDefault();
                         element.onclick = unfold;
                         return element;

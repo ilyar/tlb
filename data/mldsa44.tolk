@@ -4,7 +4,7 @@ contract MlDsa44Verifier {
     incomingMessages: MlDsa44
 }
 
-// The playground reads the byte length from each alias. TVM checks it during verification.
+// The editor reads byte counts from alias names
 type SnakeBytes2420 = cell
 type SnakeBytes1312 = cell
 
@@ -14,7 +14,7 @@ struct MlDsa44 {
     public_key: SnakeBytes1312
 }
 
-// MLDSA44_CHKSIGNU from TON PR #2671 requires a TVM with opcode F917.
+// F917 encodes MLDSA44_CHKSIGNU from https://github.com/ton-blockchain/ton/pull/2671
 fun isMLDSA44SignatureValid(hash: uint256, signature: cell, publicKey: cell): bool
     asm "x{F917} s,"
 

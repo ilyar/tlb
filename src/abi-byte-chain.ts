@@ -1,7 +1,7 @@
 import { beginCell, Cell, Slice } from '@ton/core';
 import type { DynamicCtx } from '@ton/tolk-abi-to-typescript';
 
-// Cell<Chunk<...>> ends in Cell<bitsN>. Only collapse complete, byte-aligned chains.
+// Show a chain as one field only when it ends in a byte-aligned Cell<bitsN>
 function chainSize({ symbols }: DynamicCtx, index: number) {
     const seen = new Set<number>();
     let bytes = 0;
@@ -33,7 +33,7 @@ function chainSize({ symbols }: DynamicCtx, index: number) {
 
 type ByteField = { kind: 'chunks'; size: number } | { kind: 'cell'; size: number | null };
 
-// Only plain cell aliases opt into the playground's binary editor.
+// Keep custom serializers separate from plain cell aliases
 function byteField(ctx: DynamicCtx, index: number): ByteField | undefined {
     const { symbols } = ctx;
     const ty = symbols.tyByIdx(index);

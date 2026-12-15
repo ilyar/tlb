@@ -26,7 +26,7 @@ struct MlDsa44 {
     public_key: PublicKey
 }
 
-// MLDSA44_CHKSIGNU from TON PR #2671 requires a TVM with opcode F917.
+// F917 encodes MLDSA44_CHKSIGNU from https://github.com/ton-blockchain/ton/pull/2671
 fun isMLDSA44SignatureValid(hash: uint256, signature: cell, publicKey: cell): bool
     asm "x{F917} s,"
 

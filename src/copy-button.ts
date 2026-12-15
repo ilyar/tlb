@@ -53,7 +53,7 @@ export function bindCopy(id: string, text: () => string, select: () => void) {
         } catch {
             resetCopied(button);
             select();
-            document.getElementById(button.id + '-announcement')!.textContent = 'Copy the selected text.';
+            document.getElementById(button.id + '-announcement')!.textContent = 'Copy the selected text';
         }
     };
 }
