@@ -223,6 +223,24 @@ test('opens the same isolated Share example as TLB and Tolk ABI', async ({ page 
         .toBe(Cell.fromBase64(boc).hash().toString('hex'));
 });
 
+test('keeps the documentation link in place while Tolk compiles', async ({ page }) => {
+    await page.goto('./#tlb-share');
+    const source = page.locator('#sample-source');
+    await expect(source).toBeVisible();
+    const top = await source.evaluate((link: HTMLElement) => link.offsetTop);
+    const tolk = page.getByRole('tab', { name: 'Tolk', exact: true });
+    const compiling = await tolk.evaluate((tab: HTMLElement) => {
+        tab.click();
+        return {
+            status: document.getElementById('tolk-status')!.textContent,
+            top: document.getElementById('sample-source')!.offsetTop,
+        };
+    });
+    expect(compiling).toEqual({ status: 'Compiling…', top });
+    await expect(page.locator('#tolk-status')).toBeEmpty();
+    expect(await source.evaluate((link: HTMLElement) => link.offsetTop)).toBe(top);
+});
+
 test('selects the Share documentation link by the active schema format', async ({ page }) => {
     await page.goto('./#tlb-share');
     const source = page.locator('#sample-source');
