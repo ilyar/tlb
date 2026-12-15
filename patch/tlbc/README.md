@@ -1,4 +1,4 @@
-[![SnakeBytes 129 stores 127 bytes in the first cell and 2 in the last](https://raw.githubusercontent.com/ilyar/tlb/main/src/page/tlbc.svg)](https://ilyar.github.io/tlb/tlbc/)
+[![tlbc@experimental with TLB examples for SnakeString, SnakeBytes, SnakeData and ByteChain](https://raw.githubusercontent.com/ilyar/tlb/main/src/page/tlbc.svg)](https://ilyar.github.io/tlb/tlbc/)
 
 Generate C++ from TLB schemas with the WebAssembly build of `tlbc`
 
@@ -6,10 +6,15 @@ Generate C++ from TLB schemas with the WebAssembly build of `tlbc`
 - [`SnakeData`](https://ilyar.github.io/tlb/#snake-data) stores a variable number of bytes
 - [`SnakeBytes n`](https://ilyar.github.io/tlb/#snake-bytes) stores exactly `n` bytes
 
-[Sign in to GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages) with `read:packages`
+## Install from GitHub Packages
 
 ```sh
-npm install --registry=https://npm.pkg.github.com @ilyar/tlbc@experimental
+cat >> .npmrc <<'EOF'
+@ilyar:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+EOF
+export NODE_AUTH_TOKEN="$(gh auth token -h github.com)"
+npm install @ilyar/tlbc@experimental
 ```
 
 Compile the generated C++ with the [matching patched TON sources](https://github.com/ilyar/tlb/releases)

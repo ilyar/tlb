@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: Compiler profile
+        description: tlbc build profile
         type: choice
         options: [upstream, experimental]
         default: upstream
@@ -60,7 +60,7 @@ jobs:
             echo "version=$version" >> "$GITHUB_OUTPUT"
             if [[ "$(npm view "@ilyar/tlbc@$version" version)" == "$version" ]] &&
                [[ "$(gh release view "tlbc-$version" --json isDraft --jq .isDraft)" == false ]]; then
-              echo "Compiler $version already published"
+              echo "tlbc $version already published"
               exit 0
             fi
             if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_EVENT_NAME" == pull_request ]]; then
@@ -100,7 +100,7 @@ jobs:
           TON_PR: ${{ inputs.pull_request }}
           PROFILE: ${{ inputs.profile }}
         run: node script/package-tlbc-wasm.mjs ton "$RUNNER_TEMP/tlbc" "$TON_PR" "$PROFILE"
-      - name: Check the requested version before compiling
+      - name: Check the requested version before building tlbc
         if: inputs.ensure
         env:
           EXPECTED: ${{ needs.check.outputs.version }}
@@ -110,7 +110,7 @@ jobs:
         env:
           BUILD_SCRIPT: ${{ inputs.profile == 'experimental' && 'script/build-snake-wasm.sh' || 'script/build-tlbc-wasm.sh' }}
         run: bash "$BUILD_SCRIPT" ton "$RUNNER_TEMP/tlbc-build" "$RUNNER_TEMP/tlbc"
-      - name: Test compiler and package artifacts
+      - name: Test tlbc and package the build
         run: |
           node script/test-tlbc-wasm.mjs "$RUNNER_TEMP/tlbc"
           mkdir -p "$RUNNER_TEMP/release"
@@ -145,7 +145,7 @@ jobs:
           node-version: 24
           registry-url: https://npm.pkg.github.com
           scope: '@ilyar'
-      - name: Publish the tested compiler to GitHub Packages
+      - name: Publish @ilyar/tlbc to GitHub Packages
         if: inputs.profile == 'experimental'
         working-directory: release
         env:
@@ -190,7 +190,7 @@ jobs:
           bun install --frozen-lockfile --ignore-scripts
           test "$(node -p "require('@ilyar/tlbc/package.json').version")" = "$VERSION"
           tar -xOf "../release/ilyar-tlbc-$VERSION.tgz" package/tlbc.wasm | cmp - node_modules/@ilyar/tlbc/tlbc.wasm
-      - name: Publish immutable compiler release
+      - name: Publish a tlbc release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

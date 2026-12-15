@@ -11,6 +11,7 @@ import { CellProcessor, defaultBoc, defaultSchema } from './cell-processor';
 import { Focus, type CellData } from './processor-types';
 import { CodeEditor } from './editor/code-editor';
 import { setupColumnDividers } from './column-dividers';
+import { bindCopy, resetCopied, setupCopyButtons, showCopied } from './copy-button';
 import { CellInspector } from './cell-inspector';
 import { bocPayload, decodeShareState, encodeShareState, payloadText } from './share/links';
 import shareSchema from './share/tlb/share.tlb?raw';
@@ -274,7 +275,7 @@ export class App {
         this.typeError.classList.remove('field-notice');
         this.typeError.classList.add('field-error');
         this.copyTypes.disabled = true;
-        this.resetCopied(this.copyTypes);
+        resetCopied(this.copyTypes);
         this.cppWorker?.terminate();
         const label =
             this.schemaTab === 'Tolk ABI' && this.typeFormat.value === 'typescript'
@@ -318,7 +319,7 @@ export class App {
                     const show = (name: string) => {
                         this.typeOutput.innerHTML = highlightExport(withExportHeader(data.files[name], 'cpp'), 'cpp');
                         this.copyTypes.disabled = false;
-                        this.resetCopied(this.copyTypes);
+                        resetCopied(this.copyTypes);
                     };
                     tabs('export-tabs', files, files[0], show);
                     show(files[0]);
@@ -356,7 +357,7 @@ export class App {
                     );
                     this.typeOutput.innerHTML = highlightExport(source, 'typescript');
                     this.copyTypes.disabled = false;
-                    this.resetCopied(this.copyTypes);
+                    resetCopied(this.copyTypes);
                 };
                 tabs('export-tabs', names, names[0], show);
                 show(names[0]);
@@ -539,7 +540,7 @@ export class App {
                 field.hidden = false;
                 field.select();
             }
-            if (copied) this.showCopied(button, 'Link copied to clipboard');
+            if (copied) showCopied(button, 'Link copied to clipboard');
             status.classList.remove('field-error');
             status.textContent = copied ? '' : 'Copy this link';
             if (href.length > 4000) status.textContent += ' · This link exceeds 4,000 characters.';
@@ -551,69 +552,25 @@ export class App {
         }
     }
 
-    private readonly copyTimers = new Map<HTMLButtonElement, number>();
-    private resetCopied(button: HTMLButtonElement) {
-        window.clearTimeout(this.copyTimers.get(button));
-        this.copyTimers.delete(button);
-        button.classList.remove('copied');
-        document.getElementById(button.id + '-announcement')!.textContent = '';
-    }
-    private showCopied(button: HTMLButtonElement, message: string) {
-        this.resetCopied(button);
-        button.classList.add('copied');
-        document.getElementById(button.id + '-announcement')!.textContent = message;
-        this.copyTimers.set(
-            button,
-            window.setTimeout(() => this.resetCopied(button), 2000),
-        );
-    }
-    private bindCopy(id: string, text: () => string, select: () => void) {
-        const button = document.querySelector<HTMLButtonElement>('#copy-' + id)!;
-        button.onclick = async () => {
-            try {
-                await navigator.clipboard.writeText(text());
-                this.showCopied(button, 'Copied to clipboard');
-            } catch {
-                select();
-                document.getElementById(button.id + '-announcement')!.textContent = 'Copy the selected text.';
-            }
-        };
-    }
-
     private setupEventListeners() {
-        const template = document.querySelector<HTMLTemplateElement>('#copied-label')!;
-        for (const button of document.querySelectorAll<HTMLButtonElement>(
-            '#share, #share-data, #share-schema, .icon-copy',
-        )) {
-            button.classList.add('copy-action');
-            if (button.classList.contains('icon-copy')) {
-                const icon = document.querySelector<HTMLTemplateElement>('#copy-icon')!;
-                button.append(icon.content.cloneNode(true));
-            }
-            button.append(template.content.cloneNode(true));
-            const announcement = document.createElement('span');
-            announcement.id = button.id + '-announcement';
-            announcement.className = 'sr-only';
-            announcement.setAttribute('aria-live', 'polite');
-            button.after(announcement);
-        }
+        setupCopyButtons();
         tabs('data-tabs', ['Form', 'JSON'], 'Form', (name) => {
             this.form.hidden = name !== 'Form';
             document.getElementById('data-editor')!.hidden = name !== 'JSON';
             this.refreshDataForm();
         });
         const schemaEditor = () => (this.schemaTab === 'Tolk ABI' ? this.abiField : this.schemaField);
-        this.bindCopy(
+        bindCopy(
             'schema',
             () => schemaEditor().value,
             () => schemaEditor().selectAll(),
         );
-        this.bindCopy(
+        bindCopy(
             'boc',
             () => this.bocField.value,
             () => this.bocField.select(),
         );
-        this.bindCopy(
+        bindCopy(
             'data',
             () => this.dataField.value,
             () => {
@@ -621,7 +578,7 @@ export class App {
                 this.dataField.selectAll();
             },
         );
-        this.bindCopy(
+        bindCopy(
             'cells',
             () => this.inspector.text,
             () => this.inspector.selectText(),
@@ -633,7 +590,7 @@ export class App {
             const revision = this.typeRevision;
             try {
                 await navigator.clipboard.writeText(this.typeOutput.textContent ?? '');
-                if (revision === this.typeRevision) this.showCopied(this.copyTypes, 'Code copied to clipboard');
+                if (revision === this.typeRevision) showCopied(this.copyTypes, 'Code copied to clipboard');
             } catch {
                 if (revision !== this.typeRevision) return;
                 window.getSelection()?.selectAllChildren(this.typeOutput);

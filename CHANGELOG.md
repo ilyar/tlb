@@ -20,7 +20,7 @@
 - Inspect cell bits, references, depth and hashes as copyable Fift
 - Export JSON Schema, TypeScript, Tolk, legacy FunC, Python, Go, Kotlin, Swift and C++
 - Export TLB types as `schema.d.ts` and typed encode/decode functions as `schema.ts`
-- Generate C++ with a pinned WASM compiler that supports builtin `SnakeString`
+- Generate C++ with built-in `SnakeString` support using a pinned build of `tlbc` for WebAssembly
 - Copy schema text, JSON, generated types and Fift output
 - Share explicitly tagged TLB or Tolk ABI schemas, with BoC or unfinished Data
 - Inspect the same Share schema through TLB and Tolk ABI examples

@@ -3,44 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Snake types in tlbc · TLB playground</title>
+  <title>tlbc@experimental · TLB playground</title>
   <meta name="description" content="Compare SnakeString, SnakeData, SnakeBytes and ByteChain on the same BoC and export C++ code with tlbc">
   <link rel="canonical" href="https://ilyar.github.io/tlb/tlbc/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Snake types in tlbc · TLB playground">
+  <meta property="og:title" content="tlbc@experimental · TLB playground">
   <meta property="og:description" content="Compare SnakeString, SnakeData, SnakeBytes and ByteChain on the same BoC and export C++ code with tlbc">
   <meta property="og:url" content="https://ilyar.github.io/tlb/tlbc/">
   <meta property="og:image" content="https://ilyar.github.io/tlb/social/tlbc.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="600">
-  <meta property="og:image:alt" content="SnakeBytes 129 stores 127 bytes in the first TVM cell and 2 bytes in the last cell">
+  <meta property="og:image:alt" content="tlbc@experimental with TLB examples for SnakeString, SnakeBytes, SnakeData and ByteChain">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Snake types in tlbc · TLB playground">
+  <meta name="twitter:title" content="tlbc@experimental · TLB playground">
   <meta name="twitter:description" content="Compare SnakeString, SnakeData, SnakeBytes and ByteChain on the same BoC and export C++ code with tlbc">
   <meta name="twitter:image" content="https://ilyar.github.io/tlb/social/tlbc.png">
-  <meta name="twitter:image:alt" content="SnakeBytes 129 stores 127 bytes in the first TVM cell and 2 bytes in the last cell">
+  <meta name="twitter:image:alt" content="tlbc@experimental with TLB examples for SnakeString, SnakeBytes, SnakeData and ByteChain">
   <link rel="icon" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/src/page/tlbc.css">
 </head>
 <body>
   <main class="snake-page">
-    <nav><a href="../">← TLB playground</a><span>Experimental</span></nav>
-    <h1>Snake types</h1>
+    <nav><a href="../">← TLB playground</a></nav>
+    <h1>
+      <a href="https://github.com/ilyar/tlb/pkgs/npm/tlbc">
+        <img class="tlbc-preview" src="/src/page/tlbc.svg?no-inline" width="1200" height="600" alt="tlbc@experimental">
+      </a>
+    </h1>
+    <div class="install-command">
+      <pre tabindex="0" aria-label="Install with npm"><code>cat &gt;&gt; .npmrc &lt;&lt;'EOF'
+@ilyar:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+EOF
+export NODE_AUTH_TOKEN="$(gh auth token -h github.com)"
+npm install @ilyar/tlbc@experimental</code></pre>
+      <button type="button" class="icon-copy" id="copy-install" aria-label="Copy install command" title="Copy install command"></button>
+    </div>
     <p>Open the same BoC with four schemas, edit Data and compare the root hash</p>
-    <figure>
-      <figcaption>129 bytes of text in two cells</figcaption>
-      <div class="chain">
-        <div><small>First cell · 127 bytes</small><code>a repeated 127 times</code></div>
-        <span aria-label="Reference">→</span>
-        <div><small>Last cell · 2 bytes</small><code>bc</code></div>
-      </div>
-    </figure>
     <ul class="examples">
       <li><a href="../#snake-string">SnakeString</a><span>Decode UTF-8 after joining the bytes</span></li>
-      <li><a href="../#snake-data">SnakeData</a><span>Edit binary data of variable length in hex or Base64</span></li>
       <li><a href="../#snake-bytes">SnakeBytes 129</a><span>Require exactly 129 bytes and a full first cell</span></li>
+      <li><a href="../#snake-data">SnakeData</a><span>Edit binary data of variable length in hex or Base64</span></li>
       <li><a href="../#snake-chain">ByteChain 129 2</a><span>Describe the same layout with two TLB constructors</span></li>
     </ul>
     <h2>ML-DSA-44</h2>
@@ -54,8 +59,8 @@
     <p>The playground checks serialization only</p>
     <h2>C++ export</h2>
     <p>Select <code>C++</code> in <code>Export types</code> to generate code with <code>tlbc %TLBC_VERSION%</code></p>
-    <p>Compile the generated files with the patched C++ library from the <a href="https://github.com/ilyar/tlb/releases/tag/tlbc-%TLBC_VERSION%">compiler release</a></p>
-    <h2>Compiler sources</h2>
+    <p>Compile the generated files with the patched C++ library from the <a href="https://github.com/ilyar/tlb/releases/tag/tlbc-%TLBC_VERSION%">tlbc release</a></p>
+    <h2>tlbc sources</h2>
     <p><a href="%TLBC_PR_URL%">TON PR #%TLBC_PR_NUMBER%</a> at <a href="%TLBC_COMMIT_URL%"><code>%TLBC_REVISION%</code></a> adds SnakeString for UTF-8 text</p>
     <h2 id="patches">Playground patches</h2>
     <ul class="examples">
@@ -73,5 +78,6 @@
       <a href="./source.json">Build metadata</a>
     </footer>
   </main>
+  <script type="module" src="/src/page/tlbc.ts"></script>
 </body>
 </html>

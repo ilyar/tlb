@@ -4,15 +4,10 @@
 
 Use Node.js 24 and Bun 1.4.5, as configured in [package.json](package.json) and [CI](.github/workflows/build.yml)
 
-Set `NODE_AUTH_TOKEN` in your shell to a GitHub personal access token (classic) with `read:packages` and access to [`@ilyar/tlbc`](https://github.com/ilyar/tlb/pkgs/npm/tlbc)
-
-[GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication for npm downloads
-
-[.npmrc](.npmrc) scopes the token to `npm.pkg.github.com`
-
-Run from the repository root:
+Run from the repository root
 
 ```bash
+export NODE_AUTH_TOKEN="$(gh auth token -h github.com)"
 bun install --frozen-lockfile
 bun run dev
 ```
@@ -110,11 +105,11 @@ Commit the source and generated `share.abi.json` together, `bun qa` checks that 
 
 ## Build and deploy
 
-### WASM compiler
+### tlbc WASM
 
-The [tlbc workflow](.github/workflows/tlbc-wasm.yml) builds the compiler with Emscripten 4.0.17 and checks C++ generation before publishing
+The [tlbc workflow](.github/workflows/tlbc-wasm.yml) builds `tlbc` with Emscripten 4.0.17 and checks C++ generation before publishing
 
-Push the patches and build scripts to a branch, then publish the compiler from that branch
+Push the patches and build scripts to a branch, then publish `@ilyar/tlbc` from that branch
 
 ```bash
 gh workflow run tlbc-wasm.yml --ref "$(git branch --show-current)" -f profile=experimental -f pull_request=2593
@@ -133,7 +128,7 @@ bun install --frozen-lockfile
 bun qa
 ```
 
-The install script copies the compiler, patches and build metadata to `public/tlbc`
+The install script copies `tlbc.js`, `tlbc.wasm`, patches and build metadata to `public/tlbc`
 
 The `upstream` profile builds the unmodified TON PR for comparison and publishes only to GitHub Releases
 
@@ -159,9 +154,9 @@ The build writes the site to `dist` and renders [the main preview](public/social
 
 `bun run build` and `bun run dev` download [ilyar.svg](https://github.com/ilyar/ilyar/blob/main/ilyar.svg) from `main` into `public`, the generated file is ignored by Git and requires network access to refresh
 
-The [release workflow](.github/workflows/release.yml) checks the exact compiler version in GitHub Packages and GitHub Releases before QA, Chromium tests, the build and the Codeberg mirror
+The [release workflow](.github/workflows/release.yml) checks the pinned version of `@ilyar/tlbc` in GitHub Packages and GitHub Releases before QA, Chromium tests, the build and the Codeberg mirror
 
-On `main` the workflow publishes a missing compiler only when the build version matches the pin
+If the package is missing, the workflow on `main` publishes it only when the build matches the pinned version
 
 Pull requests require an existing release
 

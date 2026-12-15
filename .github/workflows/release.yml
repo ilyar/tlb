@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  compiler:
+  tlbc:
     uses: ./.github/workflows/tlbc-wasm.yml
     permissions:
       contents: write
@@ -27,15 +27,15 @@ jobs:
       ensure: true
 
   qa:
-    needs: compiler
+    needs: tlbc
     uses: ./.github/workflows/qa.yaml
 
   e2e:
-    needs: compiler
+    needs: tlbc
     uses: ./.github/workflows/e2e.yml
 
   build:
-    needs: compiler
+    needs: tlbc
     uses: ./.github/workflows/build.yml
 
   deploy:
@@ -55,7 +55,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   codeberg-main:
-    needs: compiler
+    needs: tlbc
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: codeberg

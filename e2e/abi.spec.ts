@@ -33,6 +33,7 @@ function shareLink(schema: unknown, boc: string) {
 
 test('loads the ABI codec only when opening ABI and displays installed versions', async ({ page }) => {
     const scripts: string[] = [];
+    const converter = /\/(?:tolk-abi-[^/]+|@ton-community_tlb-runtime_tolk-abi)\.js(?:\?|$)/;
     const errors: string[] = [];
     page.on('request', (request) => {
         if (request.resourceType() === 'script') scripts.push(request.url());
@@ -48,10 +49,7 @@ test('loads the ABI codec only when opening ABI and displays installed versions'
     await expect(page.locator('.ilyar-colophon')).toHaveAttribute('href', 'https://github.com/ilyar');
     await expect(page.locator('#abi-codec-version')).toHaveText(codecVersion);
     await expect(page.locator('#tlbc-version')).toHaveText(tlbcVersion);
-    await expect(page.getByRole('link', { name: 'SnakeData and SnakeBytes patches' })).toHaveAttribute(
-        'href',
-        './tlbc/#patches',
-    );
+    await expect(page.locator('.app-versions a[href^="./tlbc/"]')).toHaveCount(1);
     await expect(page.getByRole('link', { name: 'tlbc', exact: true })).toHaveAttribute('href', './tlbc/');
     await expect(page.getByRole('link', { name: 'TLB Runtime', exact: true })).toHaveAttribute(
         'href',
@@ -69,7 +67,7 @@ test('loads the ABI codec only when opening ABI and displays installed versions'
     await page.locator('#docs-sample').selectOption({ label: 'Tolk ABI counter' });
     await expect(page.getByRole('textbox', { name: 'value', exact: true })).toHaveValue('42');
     expect(scripts.some((url) => /abi-processor/.test(url))).toBe(true);
-    expect(scripts.some((url) => /\/tolk-abi-/.test(url))).toBe(false);
+    expect(scripts.some((url) => converter.test(url))).toBe(false);
     const boc = await page.locator('#boc').inputValue();
     await page.getByRole('tab', { name: 'JSON', exact: true }).click();
     await page.locator('#data').fill('{"$":"Counter","value":"42"}');
@@ -77,7 +75,7 @@ test('loads the ABI codec only when opening ABI and displays installed versions'
     await expect(page.locator('#boc')).toHaveValue(boc);
     await page.getByRole('tab', { name: 'TLB', exact: true }).click();
     await expect(page.locator('#schema')).toContainText('Counter');
-    expect(scripts.some((url) => /\/tolk-abi-/.test(url))).toBe(true);
+    expect(scripts.some((url) => converter.test(url))).toBe(true);
     expect(errors).toEqual([]);
 });
 

@@ -1184,19 +1184,74 @@ test('serves social previews for the playground and tlbc', async ({ page }) => {
         const png = await response.body();
         expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 600]);
     }
+    const preview = page.getByRole('heading', { level: 1, name: 'tlbc@experimental' }).locator('img');
+    await expect(preview).toHaveAttribute('src', /\.svg(\?|$)/);
+    await expect(preview).toHaveJSProperty('naturalWidth', 1200);
+    await expect(preview).toHaveJSProperty('naturalHeight', 600);
     await expect(page.locator('.snake-page nav')).toHaveCSS('display', 'flex');
 });
 
-test('exports SnakeBytes and SnakeData with the same C++ compiler', async ({ page }) => {
+test('keeps the tlbc preview and install commands within the page', async ({ page }) => {
+    await page.goto('./tlbc/');
+    const preview = page.locator('h1 img');
+    const command = page.locator('.install-command pre');
+    await expect(command).toHaveCount(1);
+    for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(preview).toBeInViewport({ ratio: 1 });
+        await expect(command).toHaveCSS('white-space', 'pre');
+        if (width === 1280) expect(await command.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+});
+
+test('copies the full install command on a narrow screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('./tlbc/');
+    const button = page.getByRole('button', { name: 'Copy install command' });
+    const command = [
+        "cat >> .npmrc <<'EOF'",
+        '@ilyar:registry=https://npm.pkg.github.com',
+        '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}',
+        'EOF',
+        'export NODE_AUTH_TOKEN="$(gh auth token -h github.com)"',
+        'npm install @ilyar/tlbc@experimental',
+    ].join('\n');
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport();
+    const icon = button.locator('svg:visible');
+    await expect(icon.locator('use')).toHaveAttribute('href', /iconly\.svg#copy$/);
+    await expect.poll(() => icon.evaluate((el: SVGSVGElement) => el.getBBox().width)).toBeGreaterThan(0);
+    await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText: async (value: string) => (document.body.dataset.clipboard = value) },
+        });
+    });
+    await button.click();
+    expect(await page.locator('body').getAttribute('data-clipboard')).toBe(command);
+    await expect(button).toHaveClass(/copied/);
+    await expect(icon.locator('use')).toHaveAttribute('href', /iconly\.svg#tick$/);
+    await expect(page.locator('#copy-install-announcement')).toHaveText('Copied to clipboard');
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await button.click();
+    await expect(button).not.toHaveClass(/copied/);
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(command);
+});
+
+test('exports SnakeBytes and SnakeData to C++ with tlbc', async ({ page }) => {
     await page.goto('./#counter');
-    const compilerPage = new URL('./tlbc/', page.url());
+    const tlbcPage = new URL('./tlbc/', page.url());
     await page.getByRole('link', { name: 'tlbc', exact: true }).click();
-    await expect(page).toHaveURL(compilerPage.href);
+    await expect(page).toHaveURL(tlbcPage.href);
     await expect(page.getByRole('link', { name: 'TON PR #2593' })).toHaveAttribute(
         'href',
         'https://github.com/ton-blockchain/ton/pull/2593',
     );
-    await expect(page.getByRole('heading', { name: 'Snake types' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'tlbc@experimental' })).toHaveAttribute(
+        'href',
+        'https://github.com/ilyar/tlb/pkgs/npm/tlbc',
+    );
     await expect(page.locator('#patches')).toHaveText('Playground patches');
     await expect(page.getByRole('link', { name: 'e05ed9e' })).toHaveAttribute(
         'href',

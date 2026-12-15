@@ -31,7 +31,7 @@ write('source.json', metadata);
 write('package.json', {
     name: '@ilyar/tlbc-wasm',
     version,
-    description: 'TON TL-B compiler for WebAssembly',
+    description: 'Generate C++ from TLB schemas with the WebAssembly build of tlbc',
     license: 'GPL-2.0-or-later',
     main: 'tlbc.js',
 });
