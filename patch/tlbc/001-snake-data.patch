@@ -1,0 +1,148 @@
+--- a/crypto/tl/tlbc-gen-cpp.cpp
++++ b/crypto/tl/tlbc-gen-cpp.cpp
+@@ -1404,6 +1404,8 @@
+     return "UInt";
+   } else if (typ == Bits_type) {
+     return "Bits";
++  } else if (typ == SnakeData_type) {
++    return "SnakeData";
+   } else if (typ == SnakeString_type) {
+     return "SnakeString";
+   }
+@@ -3341,6 +3343,11 @@
+           const_type_expr_simple[i] = true;
+           continue;
+         }
++        if (typ == SnakeData_type) {
++          const_type_expr_cpp_idents[i] = "t_SnakeData";
++          const_type_expr_simple[i] = true;
++          continue;
++        }
+         if (typ == SnakeString_type) {
+           const_type_expr_cpp_idents[i] = "t_SnakeString";
+           const_type_expr_simple[i] = true;
+--- a/crypto/tl/tlbc.cpp
++++ b/crypto/tl/tlbc.cpp
+@@ -884,6 +884,7 @@
+ Type *Eq_type, *Less_type, *Leq_type;
+ Type *NatWidth_type, *NatLess_type, *NatLeq_type, *Int_type, *UInt_type;
+ Type* Bits_type;
++Type* SnakeData_type;
+ Type* SnakeString_type;
+ Type *Any_type, *Cell_type;
+ 
+@@ -2516,6 +2517,7 @@
+   Int_type = define_builtin_type("int", "#", false, 257, 0, true, -1);
+   UInt_type = define_builtin_type("uint", "#", false, 256, 0, true, 1);
+   Bits_type = define_builtin_type("bits", "#", false, 1023, 0, true, 0);
++  SnakeData_type = define_builtin_type("SnakeData", "", false);
+   SnakeString_type = define_builtin_type("SnakeString", "", false);
+   for (int i = 1; i <= 257; i++) {
+     char buff[8];
+--- a/crypto/tl/tlblib.cpp
++++ b/crypto/tl/tlblib.cpp
+@@ -43,6 +43,7 @@
+ const RefAnything t_RefCell;
+ 
+ const SnakeString t_SnakeString;
++const SnakeData t_SnakeData;
+ 
+ std::string TLB::get_type_name() const {
+   std::ostringstream os;
+@@ -287,6 +288,72 @@
+     return pp.fail("invalid utf-8 string");
+   }
+   return pp.out(str);
++}
++
++int SnakeData::get_size(const vm::CellSlice& cs) const {
++  vm::CellSlice copy{cs};
++  return skip(copy) ? copy.subtract_base_ext(cs) : -1;
++}
++
++bool SnakeData::skip(vm::CellSlice& cs) const {
++  return validate_skip(nullptr, cs);
++}
++
++bool SnakeData::validate_skip(int* ops, vm::CellSlice& cs, bool weak) const {
++  return consume_snake(cs, ops, nullptr, weak);
++}
++
++td::Result<std::vector<unsigned char>> SnakeData::load_snake_binary(vm::CellSlice& cs) const {
++  std::vector<unsigned char> data;
++  if (!consume_snake(cs, nullptr, &data)) {
++    return td::Status::Error("invalid binary snake");
++  }
++  return data;
++}
++
++bool SnakeData::store_snake_binary(vm::CellBuilder& cb, td::Slice bytes) const {
++  const size_t first = cb.remaining_bits() / 8;
++  if (bytes.size() > first + 999 * 127 || (bytes.size() > first && !cb.remaining_refs())) {
++    return false;
++  }
++  Ref<vm::Cell> next;
++  for (size_t end = bytes.size(); end > first;) {
++    const auto start = first + (end - first - 1) / 127 * 127;
++    vm::CellBuilder chunk;
++    chunk.store_bytes(bytes.substr(start, end - start));
++    if (next.not_null()) {
++      chunk.store_ref(next);
++    }
++    next = chunk.finalize();
++    end = start;
++  }
++  cb.store_bytes(bytes.substr(0, std::min(first, bytes.size())));
++  return next.is_null() || cb.store_ref_bool(next);
++}
++
++static std::string snake_hex(const std::vector<unsigned char>& bytes) {
++  constexpr char digits[] = "0123456789abcdef";
++  std::string result;
++  result.reserve(bytes.size() * 2);
++  for (auto byte : bytes) {
++    result += digits[byte >> 4];
++    result += digits[byte & 15];
++  }
++  return result;
++}
++
++bool SnakeData::print_skip(PrettyPrinter& pp, vm::CellSlice& cs) const {
++  auto data = load_snake_binary(cs);
++  if (data.is_error()) {
++    return false;
++  }
++  pp.os << "x" << snake_hex(data.ok());
++  return true;
++}
++
++bool SnakeData::print_skip(JsonPrinter& pp, vm::CellSlice& cs) const {
++  auto data = load_snake_binary(cs);
++  return data.is_ok() && pp.out(snake_hex(data.ok()));
+ }
+ 
+ bool TupleT::skip(vm::CellSlice& cs) const {
+--- a/crypto/tl/tlblib.hpp
++++ b/crypto/tl/tlblib.hpp
+@@ -1094,6 +1094,21 @@
+ };
+ 
+ extern const SnakeString t_SnakeString;
++
++struct SnakeData : TLB_Complex {
++  int get_size(const vm::CellSlice& cs) const override;
++  bool skip(vm::CellSlice& cs) const override;
++  bool validate_skip(int* ops, vm::CellSlice& cs, bool weak = false) const override;
++  std::ostream& print_type(std::ostream& os) const override {
++    return os << "SnakeData";
++  }
++  td::Result<std::vector<unsigned char>> load_snake_binary(vm::CellSlice& cs) const;
++  bool store_snake_binary(vm::CellBuilder& cb, td::Slice bytes) const;
++  bool print_skip(PrettyPrinter& pp, vm::CellSlice& cs) const override;
++  bool print_skip(JsonPrinter& pp, vm::CellSlice& cs) const override;
++};
++
++extern const SnakeData t_SnakeData;
+ 
+ template <class T>
+ struct Maybe : TLB_Complex {

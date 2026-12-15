@@ -55,6 +55,16 @@ for (const schema of [
     assert.match(result.files, /t_SnakeString/);
     assert.doesNotMatch(result.files, /struct SnakeString final/);
 }
+const metadata = JSON.parse(readFileSync(join(directory, 'source.json'), 'utf8'));
+const experimental = metadata.profile === 'experimental';
+for (const [type, symbol] of [
+    ['SnakeData', 't_SnakeData'],
+    ['(SnakeBytes 129)', 't_SnakeBytes_129'],
+]) {
+    const result = await compile(`_ data:^${type} = Message;`);
+    assert.equal(result.status === 0, experimental, result.diagnostics.join('\n'));
+    if (experimental) assert.ok(result.files.includes(symbol));
+}
 const invalid = await compile('_ value:MissingType = Broken;');
 assert.notEqual(invalid.status, 0);
-process.stdout.write('tlbc WASM: builtin SnakeString, Share schema and invalid input checks passed\n');
+process.stdout.write(`tlbc WASM ${metadata.profile ?? 'upstream'} checks passed\n`);

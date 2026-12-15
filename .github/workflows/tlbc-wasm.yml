@@ -3,6 +3,11 @@ name: Build and publish tlbc WASM
 on:
   workflow_dispatch:
     inputs:
+      profile:
+        description: Compiler profile
+        type: choice
+        options: [upstream, experimental]
+        default: upstream
       pull_request:
         description: TON pull request to build
         required: true
@@ -12,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tlbc-wasm-${{ inputs.pull_request }}
+  group: tlbc-wasm-${{ inputs.profile }}-${{ inputs.pull_request }}
   cancel-in-progress: false
 
 jobs:
@@ -33,7 +38,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ton-blockchain/ton
-          ref: refs/pull/${{ inputs.pull_request }}/head
+          ref: ${{ inputs.profile == 'experimental' && 'e05ed9eb8681d3b008b128d0feae8e2594df382d' || format('refs/pull/{0}/head', inputs.pull_request) }}
           fetch-depth: 0
           path: ton
           submodules: recursive
@@ -42,17 +47,21 @@ jobs:
         id: source
         env:
           TON_PR: ${{ inputs.pull_request }}
-        run: node script/package-tlbc-wasm.mjs ton "$RUNNER_TEMP/tlbc" "$TON_PR"
+          PROFILE: ${{ inputs.profile }}
+        run: node script/package-tlbc-wasm.mjs ton "$RUNNER_TEMP/tlbc" "$TON_PR" "$PROFILE"
       - name: Build tlbc
-        run: bash script/build-tlbc-wasm.sh ton "$RUNNER_TEMP/tlbc-build" "$RUNNER_TEMP/tlbc"
+        env:
+          BUILD_SCRIPT: ${{ inputs.profile == 'experimental' && 'script/build-snake-wasm.sh' || 'script/build-tlbc-wasm.sh' }}
+        run: bash "$BUILD_SCRIPT" ton "$RUNNER_TEMP/tlbc-build" "$RUNNER_TEMP/tlbc"
       - name: Test compiler and package artifacts
         run: |
           node script/test-tlbc-wasm.mjs "$RUNNER_TEMP/tlbc"
           mkdir -p "$RUNNER_TEMP/release"
-          cp script/build-tlbc-wasm.sh "$RUNNER_TEMP/tlbc/"
+          test -f "$RUNNER_TEMP/tlbc/build-tlbc-wasm.sh" || cp script/build-tlbc-wasm.sh "$RUNNER_TEMP/tlbc/"
           tar --exclude=.git -czf "$RUNNER_TEMP/release/tlbc-source.tar.gz" -C ton .
           cd "$RUNNER_TEMP/tlbc"
           zip -q "$RUNNER_TEMP/release/tlbc-wasm.zip" tlbc.js tlbc.wasm LICENSE.LGPL GPLv2 LGPLv2 source.json build-tlbc-wasm.sh
+          if test -d patch; then zip -qr "$RUNNER_TEMP/release/tlbc-wasm.zip" patch; fi
           npm pack --pack-destination "$RUNNER_TEMP/release"
           cd "$RUNNER_TEMP/release"
           sha256sum tlbc-wasm.zip tlbc-source.tar.gz ./*.tgz > SHA256SUMS
@@ -67,11 +76,38 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: tlbc-wasm
           path: release
+      - uses: actions/setup-node@v7
+        if: inputs.profile == 'experimental'
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: '@ilyar'
+      - name: Publish the tested compiler to GitHub Packages
+        if: inputs.profile == 'experimental'
+        working-directory: release
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          archive="ilyar-tlbc-wasm-snake-$VERSION.tgz"
+          test -s "$archive"
+          package="@ilyar/tlbc-wasm-snake@$VERSION"
+          if ! npm view "$package" version >/dev/null 2>&1; then
+            npm publish "./$archive" --tag experimental --ignore-scripts
+          fi
+          npm view "$package" dist --json > registry.json
+          mkdir verified
+          npm pack "$package" --ignore-scripts --pack-destination verified
+          cmp "$archive" "verified/$archive"
+          cat registry.json
       - name: Publish immutable compiler release
         env:
           GH_TOKEN: ${{ github.token }}

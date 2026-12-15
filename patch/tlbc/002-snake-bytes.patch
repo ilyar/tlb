@@ -1,0 +1,106 @@
+--- a/crypto/tl/tlbc-gen-cpp.cpp
++++ b/crypto/tl/tlbc-gen-cpp.cpp
+@@ -1406,6 +1406,8 @@
+     return "Bits";
+   } else if (typ == SnakeData_type) {
+     return "SnakeData";
++  } else if (typ == SnakeBytes_type) {
++    return "SnakeBytes";
+   } else if (typ == SnakeString_type) {
+     return "SnakeString";
+   }
+--- a/crypto/tl/tlbc.cpp
++++ b/crypto/tl/tlbc.cpp
+@@ -885,6 +885,7 @@
+ Type *NatWidth_type, *NatLess_type, *NatLeq_type, *Int_type, *UInt_type;
+ Type* Bits_type;
+ Type* SnakeData_type;
++Type* SnakeBytes_type;
+ Type* SnakeString_type;
+ Type *Any_type, *Cell_type;
+ 
+@@ -2518,6 +2519,7 @@
+   UInt_type = define_builtin_type("uint", "#", false, 256, 0, true, 1);
+   Bits_type = define_builtin_type("bits", "#", false, 1023, 0, true, 0);
+   SnakeData_type = define_builtin_type("SnakeData", "", false);
++  SnakeBytes_type = define_builtin_type("SnakeBytes", "#", false);
+   SnakeString_type = define_builtin_type("SnakeString", "", false);
+   for (int i = 1; i <= 257; i++) {
+     char buff[8];
+--- a/crypto/tl/tlblib.cpp
++++ b/crypto/tl/tlblib.cpp
+@@ -164,7 +164,7 @@
+ namespace {
+ // The snake occupies the remaining bytes and optional single reference in its
+ // root slice. Validate children without replacing the caller's root cursor.
+-bool consume_snake(vm::CellSlice& root, int* ops, std::vector<unsigned char>* bytes, bool weak = false) {
++bool consume_snake(vm::CellSlice& root, int* ops, std::vector<unsigned char>* bytes, bool weak = false, int remaining = -1) {
+   try {
+     vm::CellSlice current{root};
+     auto finish_root = [&]() {
+@@ -178,6 +178,13 @@
+     for (int cells = 0; cells < 1000; ++cells) {
+       if (!current.is_valid() || current.is_special() || current.size() % 8 != 0 || current.size_refs() > 1) {
+         return false;
++      }
++      if (remaining >= 0) {
++        const auto count = std::min(127, remaining);
++        remaining -= count;
++        if (current.size() != count * 8 || current.size_refs() != (remaining > 0 ? 1 : 0)) {
++          return false;
++        }
+       }
+       if (bytes) {
+         while (current.size() > 0) {
+@@ -300,12 +307,12 @@
+ }
+ 
+ bool SnakeData::validate_skip(int* ops, vm::CellSlice& cs, bool weak) const {
+-  return consume_snake(cs, ops, nullptr, weak);
++  return consume_snake(cs, ops, nullptr, weak, expected);
+ }
+ 
+ td::Result<std::vector<unsigned char>> SnakeData::load_snake_binary(vm::CellSlice& cs) const {
+   std::vector<unsigned char> data;
+-  if (!consume_snake(cs, nullptr, &data)) {
++  if (!consume_snake(cs, nullptr, &data, false, expected)) {
+     return td::Status::Error("invalid binary snake");
+   }
+   return data;
+@@ -313,6 +320,9 @@
+ 
+ bool SnakeData::store_snake_binary(vm::CellBuilder& cb, td::Slice bytes) const {
+   const size_t first = cb.remaining_bits() / 8;
++  if (expected >= 0 && (bytes.size() != static_cast<size_t>(expected) || first < std::min<size_t>(127, bytes.size()))) {
++    return false;
++  }
+   if (bytes.size() > first + 999 * 127 || (bytes.size() > first && !cb.remaining_refs())) {
+     return false;
+   }
+--- a/crypto/tl/tlblib.hpp
++++ b/crypto/tl/tlblib.hpp
+@@ -1096,6 +1096,10 @@
+ extern const SnakeString t_SnakeString;
+ 
+ struct SnakeData : TLB_Complex {
++  SnakeData() = default;
++ protected:
++  int expected = -1;
++ public:
+   int get_size(const vm::CellSlice& cs) const override;
+   bool skip(vm::CellSlice& cs) const override;
+   bool validate_skip(int* ops, vm::CellSlice& cs, bool weak = false) const override;
+@@ -1109,6 +1113,13 @@
+ };
+ 
+ extern const SnakeData t_SnakeData;
++
++struct SnakeBytes final : SnakeData {
++  explicit SnakeBytes(int n) { expected = n; }
++  std::ostream& print_type(std::ostream& os) const override {
++    return os << "(SnakeBytes " << expected << ")";
++  }
++};
+ 
+ template <class T>
+ struct Maybe : TLB_Complex {
