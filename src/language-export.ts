@@ -146,6 +146,7 @@ export function exportModel<T>(runtime: TLBRuntime<T>, language: Language, optio
                 if (t.bitLength === 1) return modelField({ kind: 'boolean' }, owner);
                 if (t.bitLength === undefined) return py ? 'bool | str' : go ? 'any' : 'Any';
                 return py ? 'str' : go ? 'string' : 'String';
+            case 'snake':
             case 'string':
                 return py ? 'str' : go ? 'string' : 'String';
             case 'address':
@@ -202,6 +203,8 @@ export function exportModel<T>(runtime: TLBRuntime<T>, language: Language, optio
         const t = field.type;
         const raw = field.tlbType;
         const inner = raw.replace(/^\^/, '');
+        if (t.kind === 'snake' && t.annotation.kind !== 'SnakeString')
+            return t.annotation.placement === 'ref' ? 'cell' : 'RemainingBitsAndRefs';
         if (raw === '^SnakeString') return 'string';
         if (raw === 'SnakeString' || raw === 'Cell' || raw === 'Any') return 'RemainingBitsAndRefs';
         if (raw === '^Cell' || raw === '^Any') return 'cell';

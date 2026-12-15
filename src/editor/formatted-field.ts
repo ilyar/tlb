@@ -19,8 +19,14 @@ function formattedField(name: string, title: string, formats: string[], control:
     return { field, format, input };
 }
 
-export function byteField(name: string, size: number, value: string, edit: (hex: string) => void) {
-    const { field, format, input } = formattedField(name, `ByteChain ${size}`, ['Hex', 'Base64'], 'textarea');
+export function byteField(
+    name: string,
+    title: string,
+    size: number | null,
+    value: string,
+    edit: (hex: string) => void,
+) {
+    const { field, format, input } = formattedField(name, title, ['Hex', 'Base64'], 'textarea');
     const status = document.createElement('small');
     field.append(status);
 
@@ -38,13 +44,14 @@ export function byteField(name: string, size: number, value: string, edit: (hex:
             ? [bytes.toString('base64'), bytes.toString('base64').replace(/=+$/, '')].includes(text)
             : bytes.length * 2 === text.length && !/[^a-f\d]/i.test(text);
         const count = byteChainCells(bytes.length);
-        const length = bytes.length === size ? String(size) : `${bytes.length} of ${size}`;
+        const matches = size === null || bytes.length === size;
+        const length = matches ? String(bytes.length) : `${bytes.length} of ${size}`;
         status.textContent = valid
             ? `${length} bytes · ${count} ${count === 1 ? 'cell' : 'cells'}`
             : base64
               ? 'Invalid Base64'
               : 'Enter pairs of hex digits';
-        input.setCustomValidity(valid && bytes.length === size ? '' : status.textContent);
+        input.setCustomValidity(valid && matches ? '' : status.textContent);
         format.disabled = !valid;
         return valid ? bytes.toString('hex') : base64 ? 'base64:' + text : text;
     }

@@ -25,7 +25,7 @@
   </head>
   <body>
     <div id="app">
-      <h1><img src="./logo.svg?v=3" alt="" width="28" height="28"><a target="_blank" href="https://github.com/ilyar/tlb-runtime/releases/tag/preview-1.2.0-6705147">TLB Runtime</a></h1>
+      <h1><img src="./logo.svg?v=3" alt="" width="28" height="28"><a target="_blank" href="%RUNTIME_RELEASE_URL%">TLB Runtime</a></h1>
       <div class="app-container">
         <div class="form-container">
           <div class="fields-container">
@@ -43,11 +43,11 @@
                   <button type="button" class="icon-copy" id="copy-schema" aria-label="Copy schema" title="Copy schema"></button>
                 </div>
               </div>
+              <a id="sample-source" target="_blank" rel="noopener noreferrer" hidden></a>
               <div class="editor-host" id="abi-editor" role="tabpanel" hidden></div>
               <div class="editor-host" id="schema-editor" role="tabpanel"></div>
               <span id="schema-error" class="field-error" aria-live="polite"></span>
               <div id="abi-error" class="field-error" aria-live="polite" hidden></div>
-              <a id="sample-source" target="_blank" rel="noopener noreferrer" hidden></a>
             </div>
 
             <div class="column-divider" role="separator" aria-label="Resize Schema column" aria-controls="schema-column" aria-orientation="vertical" tabindex="0"></div>
@@ -125,7 +125,7 @@
           <span><a href="https://github.com/ilyar/tlb" target="_blank" rel="noreferrer">playground</a> <span id="playground-version">%PLAYGROUND_VERSION%</span></span>
           <span><a href="https://www.npmjs.com/package/@ton-community/tlb-runtime" target="_blank" rel="noreferrer">@ton-community/tlb-runtime</a> <span id="runtime-version">%RUNTIME_VERSION%</span></span>
           <span><a href="https://npmjs.com/package/@ton/tolk-abi-to-typescript" target="_blank" rel="noreferrer">@ton/tolk-abi-to-typescript</a> <span id="abi-codec-version">%ABI_CODEC_VERSION%</span></span>
-          <span><a href="%TLBC_PR_URL%" target="_blank" rel="noreferrer">tlbc</a> <span id="tlbc-version">%TLBC_VERSION%</span></span>
+          <span><a href="./tlbc/">tlbc</a> <span id="tlbc-version">%TLBC_VERSION%</span></span>
         </p>
         <a style="--ilyar-size: 36px" class="ilyar-signature ilyar-colophon" href="https://github.com/ilyar">
           <span class="ilyar-text"><span class="ilyar-credit">made by</span><span class="ilyar-name">ilyar</span></span>

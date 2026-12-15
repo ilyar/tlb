@@ -24,6 +24,8 @@ ABI integers appear as decimal strings in Data, keep `$` discriminators and any 
 
 Edit the signature and public key in the [ML-DSA-44 sample](https://ilyar.github.io/tlb/#mldsa44) as hex or Base64 in Form, use hex without `0x` in JSON
 
+Compare the same MLDSA44_CHKSIGNU input with [SnakeBytes](https://ilyar.github.io/tlb/#mldsa44), [SnakeData](https://ilyar.github.io/tlb/#mldsa44-data) and [ByteChain](https://ilyar.github.io/tlb/#mldsa44-chain)
+
 TypeScript export produces types for TLB or a contract wrapper for ABI, other exports use the TLB model
 
 ## Share

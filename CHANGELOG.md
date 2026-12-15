@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Publish the experimental tlbc WASM package to GitHub Packages before deploying the playground
+- Compare SnakeString, SnakeData, SnakeBytes and ByteChain on the same BoC from the tlbc page
+- Edit SnakeData and SnakeBytes as hex or byte arrays and export C++ with the experimental tlbc build
+
 ## 1.0.0-alpha
 
 - Decode TVM BoC into JSON and encode edited data back into BoC

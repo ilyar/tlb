@@ -309,7 +309,9 @@ test('reads a share envelope pasted into BoC using the documented schema', async
     const payload = new URL(page.url()).hash.slice('#share='.length);
     const picker = page.getByRole('combobox', { name: 'Sample schemas' });
     await expect(picker.locator('optgroup[label="Usecase"] option')).toHaveText([
-        'ML-DSA-44 (MLDSA44_CHKSIGNU)',
+        'ML-DSA-44 · SnakeBytes',
+        'ML-DSA-44 · SnakeData',
+        'ML-DSA-44 · ByteChain',
         'TLB Share',
         'Time for meet',
         'Inline SnakeString',
@@ -985,7 +987,7 @@ test('shares the active schema tab after switching formats', async ({ page }) =>
 });
 
 test('edits ByteChain fields as hex or Base64 without changing the original bytes', async ({ page }) => {
-    await page.goto('./#mldsa44');
+    await page.goto('./#mldsa44-chain');
     const form = page.locator('#data-form');
     const signature = form.getByRole('textbox', { name: 'signature', exact: true });
     const format = form.getByRole('combobox', { name: 'signature format' });
@@ -1129,4 +1131,88 @@ test('preserves signed integers and keeps the mobile form within the viewport', 
     ).toBe(min);
     expect(await form.evaluate((field) => field.scrollWidth <= field.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('compares ML-DSA-44 signature lengths on the same BoC', async ({ page }) => {
+    await page.goto('./#mldsa44');
+    const picker = page.locator('#docs-sample');
+    const boc = page.locator('#boc');
+    const signature = page.locator('#data-form').getByLabel('signature', { exact: true });
+    await expect(page.locator('#schema')).toContainText('SnakeBytes 2420');
+    await expect(page.locator('#schema')).toContainText('SnakeBytes 1312');
+    await expect(boc).not.toHaveValue('');
+    const original = await boc.inputValue();
+    const shorter = (await signature.inputValue()).slice(2);
+    await signature.fill(shorter);
+    await expect(boc).toHaveValue('');
+    await picker.selectOption({ label: 'ML-DSA-44 · SnakeData' });
+    await expect(boc).toHaveValue(original);
+    await signature.fill(shorter);
+    await expect(boc).not.toHaveValue(original);
+    await expect(boc).not.toHaveValue('');
+    await picker.selectOption({ label: 'ML-DSA-44 · ByteChain' });
+    await expect(boc).toHaveValue(original);
+    await signature.fill(shorter);
+    await expect(boc).toHaveValue('');
+});
+
+test('exports the ML-DSA-44 byte chains to both C++ files', async ({ page }) => {
+    await page.goto('./#mldsa44-chain');
+    await expect(page.locator('#schema')).toContainText('ByteChain 2420 20');
+    await expect(page.locator('#schema')).toContainText('ByteChain 1312 11');
+    await page.locator('#type-panel summary').click();
+    await page.locator('#type-format').selectOption('cpp');
+    for (const name of ['schema-auto.h', 'schema-auto.cpp']) {
+        await page.locator('#export-tabs').getByRole('tab', { name, exact: true }).click({ timeout: 10000 });
+        await expect(page.locator('#type-error')).toBeEmpty();
+        await expect(page.locator('#type-output')).toContainText('ByteChain');
+        await expect(page.locator('#type-output')).toContainText('MlDsa44');
+    }
+});
+
+test('serves social previews for the playground and tlbc', async ({ page }) => {
+    for (const [path, name] of [
+        ['./', 'preview'],
+        ['./tlbc/', 'tlbc'],
+    ]) {
+        await page.goto(path);
+        const image = new URL('social/' + name + '.png', 'https://ilyar.github.io/tlb/');
+        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', image.href);
+        await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image.href);
+        const response = await page.request.get('./social/' + name + '.png');
+        expect(response.headers()['content-type']).toContain('image/png');
+        const png = await response.body();
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 600]);
+    }
+    await expect(page.locator('.snake-page nav')).toHaveCSS('display', 'flex');
+});
+
+test('exports SnakeBytes and SnakeData with the same C++ compiler', async ({ page }) => {
+    await page.goto('./#counter');
+    const compilerPage = new URL('./tlbc/', page.url());
+    await page.getByRole('link', { name: 'tlbc', exact: true }).click();
+    await expect(page).toHaveURL(compilerPage.href);
+    await expect(page.getByRole('link', { name: 'TON PR #2593' })).toHaveAttribute(
+        'href',
+        'https://github.com/ton-blockchain/ton/pull/2593',
+    );
+    await expect(page.getByRole('heading', { name: 'Snake types' })).toBeVisible();
+    await page.getByRole('link', { name: 'SnakeBytes 129' }).click();
+    const form = page.locator('#data-form');
+    await expect(form).toContainText('129 bytes · 2 cells');
+    await expect(form.getByLabel('data', { exact: true })).toHaveValue('61'.repeat(127) + '6263');
+    await page.locator('#type-panel summary').click();
+    const format = page.locator('#type-format');
+    await expect(format.locator('option').filter({ hasText: 'C++' })).toHaveCount(1);
+    await format.selectOption('cpp');
+    await page.locator('#export-tabs').getByRole('tab', { name: 'schema-auto.cpp', exact: true }).click();
+    await expect(page.locator('#type-output')).toContainText('t_SnakeBytes_129');
+    await expect(page.locator('#type-output')).toContainText(
+        'tlbc ' + (await page.locator('#tlbc-version').innerText()),
+    );
+    await page.locator('#docs-sample').selectOption({ label: 'SnakeData' });
+    await expect(form).toContainText('SnakeData');
+    await expect(page.locator('#type-output')).toContainText('SnakeData');
+    await form.getByLabel('data', { exact: true }).fill('ff');
+    await expect(page.locator('#boc')).not.toHaveValue('');
 });

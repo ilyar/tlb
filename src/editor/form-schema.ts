@@ -4,7 +4,7 @@ import { resolveTypeGraph } from '@ton-community/tlb-runtime/dist/type-graph';
 import { byteChainFields } from '../byte-chain';
 
 export interface FormSchema extends JSONSchemaObject {
-    byteLength?: number;
+    byteLength?: number | null;
     bitWidth?: number;
     constructorLabel?: string;
     discriminator?: 'kind' | '$';
@@ -33,7 +33,12 @@ export function tlbFormSchema<T>(runtime: TLBRuntime<T>, options: TypeExportOpti
             for (const field of source.fields) {
                 const property = variant.properties?.[field.name];
                 const size = source.kind && chains.get(source.kind)?.get(field.name);
-                if (typeof size === 'number' && variant.properties) {
+                const snake = property?.['x-tlb-snake'];
+                if (property && snake && snake.kind !== 'SnakeString') {
+                    const length = snake.kind === 'SnakeBytes' ? snake.length : null;
+                    property.byteLength = typeof length === 'number' ? length : null;
+                    property.title = field.tlbType.replace(/^\^/, '').replace(/^\((.*)\)$/, '$1');
+                } else if (typeof size === 'number' && variant.properties) {
                     variant.properties[field.name] = { title: 'ByteChain ' + size, type: 'string', byteLength: size };
                 } else if (property) {
                     property.title = field.tlbType.replace(/^\^/, '');

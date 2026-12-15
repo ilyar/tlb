@@ -9,19 +9,33 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: ci-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  compiler:
+    uses: ./.github/workflows/tlbc-wasm.yml
+    permissions:
+      contents: write
+      packages: write
+    with:
+      profile: experimental
+      pull_request: '2593'
+      ensure: true
+
   qa:
+    needs: compiler
     uses: ./.github/workflows/qa.yaml
 
   e2e:
+    needs: compiler
     uses: ./.github/workflows/e2e.yml
 
   build:
+    needs: compiler
     uses: ./.github/workflows/build.yml
 
   deploy:
@@ -41,6 +55,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   codeberg-main:
+    needs: compiler
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: codeberg

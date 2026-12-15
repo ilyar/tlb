@@ -50,7 +50,7 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
     function field(source: Schema, value: Value | undefined, name: string, edit: Edit, depth: number): HTMLElement {
         const node = resolve(source);
         if (node.byteLength !== undefined && (value === undefined || typeof value === 'string'))
-            return byteField(name, node.byteLength, value ?? '', edit);
+            return byteField(name, node.title!, node.byteLength, value ?? '', edit);
         if (
             node['x-tlb-type'] === 'bigint' &&
             (value === undefined || typeof value === 'string' || typeof value === 'number')

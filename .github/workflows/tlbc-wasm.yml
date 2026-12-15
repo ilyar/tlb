@@ -1,6 +1,17 @@
 name: Build and publish tlbc WASM
 
 on:
+  workflow_call:
+    inputs:
+      profile:
+        type: string
+        required: true
+      pull_request:
+        type: string
+        required: true
+      ensure:
+        type: boolean
+        default: true
   workflow_dispatch:
     inputs:
       profile:
@@ -21,7 +32,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: check
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          ENSURE: ${{ inputs.ensure }}
+        run: |
+          set -euo pipefail
+          if [[ "$ENSURE" == true ]]; then
+            version=$(node -p "require('./package.json').devDependencies['@ilyar/tlbc-wasm-snake']")
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-snake\.[0-9]+\.pr\.[0-9]+\.[a-f0-9]{7}\.[a-f0-9]{7}$ ]]
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            if [[ "$(npm view "@ilyar/tlbc-wasm-snake@$version" version)" == "$version" ]] &&
+               [[ "$(gh release view "tlbc-$version" --json isDraft --jq .isDraft)" == false ]]; then
+              echo "Compiler $version already published"
+              exit 0
+            fi
+            if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_EVENT_NAME" == pull_request ]]; then
+              echo "::error::Publish tlbc $version before updating the playground"
+              exit 1
+            fi
+          fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     container: emscripten/emsdk:4.0.17
@@ -49,6 +100,12 @@ jobs:
           TON_PR: ${{ inputs.pull_request }}
           PROFILE: ${{ inputs.profile }}
         run: node script/package-tlbc-wasm.mjs ton "$RUNNER_TEMP/tlbc" "$TON_PR" "$PROFILE"
+      - name: Check the requested version before compiling
+        if: inputs.ensure
+        env:
+          EXPECTED: ${{ needs.check.outputs.version }}
+          ACTUAL: ${{ steps.source.outputs.version }}
+        run: test "$ACTUAL" = "$EXPECTED"
       - name: Build tlbc
         env:
           BUILD_SCRIPT: ${{ inputs.profile == 'experimental' && 'script/build-snake-wasm.sh' || 'script/build-tlbc-wasm.sh' }}
@@ -121,6 +178,7 @@ jobs:
           sha256sum --check SHA256SUMS
           tag="$TLBC_TAG"
           if gh release view "$tag" > /dev/null 2>&1; then
+            test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = false
             echo "Release $tag already exists, leaving its assets unchanged"
             exit 0
           fi

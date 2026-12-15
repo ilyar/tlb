@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake types in tlbc · TLB playground</title>
+  <meta name="description" content="Compare SnakeString, SnakeData, SnakeBytes and ByteChain on the same BoC and export C++ code with tlbc">
+  <link rel="canonical" href="https://ilyar.github.io/tlb/tlbc/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Snake types in tlbc · TLB playground">
+  <meta property="og:description" content="Compare SnakeString, SnakeData, SnakeBytes and ByteChain on the same BoC and export C++ code with tlbc">
+  <meta property="og:url" content="https://ilyar.github.io/tlb/tlbc/">
+  <meta property="og:image" content="https://ilyar.github.io/tlb/social/tlbc.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="600">
+  <meta property="og:image:alt" content="SnakeBytes 129 stores 127 bytes in the first TVM cell and 2 bytes in the last cell">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Snake types in tlbc · TLB playground">
+  <meta name="twitter:description" content="Compare SnakeString, SnakeData, SnakeBytes and ByteChain on the same BoC and export C++ code with tlbc">
+  <meta name="twitter:image" content="https://ilyar.github.io/tlb/social/tlbc.png">
+  <meta name="twitter:image:alt" content="SnakeBytes 129 stores 127 bytes in the first TVM cell and 2 bytes in the last cell">
+  <link rel="icon" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/src/page/tlbc.css">
+</head>
+<body>
+  <main class="snake-page">
+    <nav><a href="../">← TLB playground</a><span>Experimental</span></nav>
+    <h1>Snake types</h1>
+    <p>Open the same BoC with four schemas, edit Data and compare the root hash</p>
+    <figure>
+      <figcaption>129 bytes of text in two cells</figcaption>
+      <div class="chain">
+        <div><small>First cell · 127 bytes</small><code>127 copies of a</code></div>
+        <span aria-label="Reference">→</span>
+        <div><small>Last cell · 2 bytes</small><code>bc</code></div>
+      </div>
+    </figure>
+    <ul class="examples">
+      <li><a href="../#snake-string">SnakeString</a><span>Decode UTF-8 after joining the bytes</span></li>
+      <li><a href="../#snake-data">SnakeData</a><span>Edit binary data of variable length in hex or Base64</span></li>
+      <li><a href="../#snake-bytes">SnakeBytes 129</a><span>Require exactly 129 bytes and a full first cell</span></li>
+      <li><a href="../#snake-chain">ByteChain 129 2</a><span>Describe the same layout with two TLB constructors</span></li>
+    </ul>
+    <h2>ML-DSA-44</h2>
+    <p>The playground checks the layout of a 2420-byte signature and a 1312-byte public key without verifying the signature</p>
+    <p>Remove one byte from the signature and try to encode it</p>
+    <ul class="examples">
+      <li><a href="../#mldsa44">SnakeBytes</a><span>Requires exactly 2420 bytes</span></li>
+      <li><a href="../#mldsa44-data">SnakeData</a><span>Accepts the shorter signature</span></li>
+      <li><a href="../#mldsa44-chain">ByteChain</a><span>Requires 2420 bytes across 20 cells</span></li>
+    </ul>
+    <h2>C++ export</h2>
+    <p>Select <code>C++</code> in <code>Export types</code> to generate code with <code>tlbc %TLBC_VERSION%</code></p>
+    <p>Use the matching patched C++ library to compile the generated files</p>
+    <h2>Sources</h2>
+    <ul class="examples">
+      <li><a href="%TLBC_PR_URL%">TON PR #2593</a><span>Proposes built-in SnakeString support for UTF-8 text in tlbc</span></li>
+      <li><a href="https://github.com/ton-blockchain/ton/pull/2671">TON PR #2671</a><span>Proposes ML-DSA-44 verification and specifies the signature and public key sizes</span></li>
+      <li><a href="https://github.com/ton-blockchain/TEPs/blob/master/text/0064-token-data-standard.md#data-serialization">TEP-64</a><span>Defines <code>SnakeData ~n</code> for token metadata with <code>n</code> as the output depth</span></li>
+      <li><a href="%RUNTIME_RELEASE_URL%">tlb-runtime %RUNTIME_VERSION%</a><span>Reads and writes both binary types as hex or Uint8Array</span></li>
+    </ul>
+    <h2>Playground compiler patches</h2>
+    <ul class="examples">
+      <li><a href="./001-snake-data.patch">SnakeData patch</a><span>Adds variable-length bytes without a depth parameter or metadata prefix</span></li>
+      <li><a href="./002-snake-bytes.patch">SnakeBytes patch</a><span>Adds a fixed byte count and requires 127 bytes in each non-final cell</span></li>
+    </ul>
+    <footer>
+      <a href="https://github.com/ilyar/tlb/releases/tag/tlbc-%TLBC_VERSION%">Compiler release</a>
+      <a href="./build-tlbc-wasm.sh">Build script</a>
+      <a href="./source.json">Build metadata</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -13,6 +13,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+      - run: bun run postinstall
       - run: bun run lint
       - run: bun run test --runInBand

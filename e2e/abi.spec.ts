@@ -11,7 +11,14 @@ const require = createRequire(import.meta.url);
 const codecVersion = JSON.parse(
     readFileSync(require.resolve('@ton/tolk-abi-to-typescript/package.json'), 'utf8'),
 ).version;
-const tlbcVersion = JSON.parse(readFileSync(require.resolve('@ilyar/tlbc-wasm/package.json'), 'utf8')).version;
+const runtimeVersion = JSON.parse(
+    readFileSync(require.resolve('@ton-community/tlb-runtime/package.json'), 'utf8'),
+).version;
+const runtimeArchive = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).devDependencies[
+    '@ton-community/tlb-runtime'
+];
+const runtimeHash = new URL(runtimeArchive).pathname.split('/').at(-2)!.split('-').at(-1)!.slice(0, 7);
+const tlbcVersion = JSON.parse(readFileSync(require.resolve('@ilyar/tlbc-wasm-snake/package.json'), 'utf8')).version;
 
 function shareLink(schema: unknown, boc: string) {
     const source = typeof schema === 'string' ? schema : JSON.stringify(schema);
@@ -41,15 +48,16 @@ test('loads the ABI codec only when opening ABI and displays installed versions'
     await expect(page.locator('.ilyar-colophon')).toHaveAttribute('href', 'https://github.com/ilyar');
     await expect(page.locator('#abi-codec-version')).toHaveText(codecVersion);
     await expect(page.locator('#tlbc-version')).toHaveText(tlbcVersion);
-    await expect(page.getByRole('link', { name: 'tlbc', exact: true })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'tlbc', exact: true })).toHaveAttribute('href', './tlbc/');
+    await expect(page.getByRole('link', { name: 'TLB Runtime', exact: true })).toHaveAttribute(
         'href',
-        'https://github.com/ton-blockchain/ton/pull/2593',
+        'https://github.com/ilyar/tlb-runtime/releases/tag/' + new URL(runtimeArchive).pathname.split('/').at(-2),
     );
     await expect(page.locator('.app-versions a').filter({ hasText: '@ton/tolk-abi-to-typescript' })).toHaveAttribute(
         'href',
         'https://npmjs.com/package/@ton/tolk-abi-to-typescript',
     );
-    await expect(page.locator('#runtime-version')).toHaveText('1.2.0+6705147');
+    await expect(page.locator('#runtime-version')).toHaveText(runtimeVersion + '+' + runtimeHash);
     await expect(page.locator('.app-versions a').filter({ hasText: '@ton-community/tlb-runtime' })).toHaveAttribute(
         'href',
         'https://www.npmjs.com/package/@ton-community/tlb-runtime',
@@ -217,10 +225,18 @@ test('selects the Share documentation link by the active schema format', async (
     const tolk = page.getByRole('tab', { name: 'Tolk ABI', exact: true });
     await expect(source).toHaveAttribute('href', 'https://github.com/ilyar/tlb/blob/main/src/share/tlb/share.ts');
     await expect(source).toHaveText('View the TLB Share implementation on GitHub');
+    await expect(source).toBeInViewport();
+    expect(await source.evaluate((link) => link.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+        await page.locator('#schema-editor').evaluate((editor) => editor.getBoundingClientRect().top),
+    );
     await tolk.click();
     await expect(page.locator('#abi')).toContainText('"abi_schema_version"');
     await expect(source).toHaveAttribute('href', 'https://github.com/ilyar/tlb/blob/main/src/share/tolk/share.ts');
     await expect(source).toHaveText('View the Tolk ABI Share implementation on GitHub');
+    await expect(source).toBeInViewport();
+    expect(await source.evaluate((link) => link.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+        await page.locator('#abi-editor').evaluate((editor) => editor.getBoundingClientRect().top),
+    );
     await tlb.click();
     await expect(source).toHaveAttribute('href', 'https://github.com/ilyar/tlb/blob/main/src/share/tlb/share.ts');
     await page.locator('#schema').fill('_ value:uint8 = Custom;');

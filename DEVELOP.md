@@ -4,6 +4,10 @@
 
 Use Node.js 24 and Bun 1.4.5, as configured in [package.json](package.json) and [CI](.github/workflows/build.yml)
 
+Set `NODE_AUTH_TOKEN` in your shell to a GitHub personal access token (classic) with `read:packages` and access to `@ilyar/tlbc-wasm-snake`
+
+[GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication for npm downloads, the project [npm configuration](.npmrc) sends the token only to `npm.pkg.github.com`
+
 Run from the repository root:
 
 ```bash
@@ -106,23 +110,42 @@ Commit the source and generated `share.abi.json` together, `bun qa` checks that 
 
 ### WASM compiler
 
-The [tlbc workflow](.github/workflows/tlbc-wasm.yml) builds TON's `tlbc` with Emscripten 4.0.17 and checks builtin `SnakeString` support before publishing
+The [tlbc workflow](.github/workflows/tlbc-wasm.yml) builds the compiler with Emscripten 4.0.17 and checks C++ generation before publishing
 
-The default source is [TON PR 2593](https://github.com/ton-blockchain/ton/pull/2593), the package version combines the latest ancestor release, PR number and short commit hash, for example `2026.8.0+pr.2593.e05ed9e`
-
-The full source commit, base release and PR link are recorded in `source.json`, versions are computed from Git history without a fallback base version
+Publish a new compiler from a branch with the patches and build scripts first
 
 ```bash
-gh workflow run tlbc-wasm.yml -f pull_request=2593
+gh workflow run tlbc-wasm.yml --ref "$(git branch --show-current)" -f profile=experimental -f pull_request=2593
 ```
 
-The release contains an npm archive for `@ilyar/tlbc-wasm`, a standalone WASM archive, matching sources and `SHA256SUMS`, existing releases are not overwritten
+Wait for the workflow to publish `@ilyar/tlbc-wasm-snake` to GitHub Packages, download the npm archive and compare it byte for byte with the build
 
-`package.json` pins the npm archive URL, Bun locks its integrity and the install script copies its compiler files to `public/tlbc`
+The [GitHub release](https://github.com/ilyar/tlb/releases) includes that archive, standalone WASM, patched sources and `SHA256SUMS`
 
-To update the compiler, publish a new source revision, change the dependency URL, run `bun install` and `bun qa`
+Pin the published version and commit both `package.json` and `bun.lock`
 
-`SnakeString` is builtin in this compiler, sample schemas do not need a replacement constructor
+```bash
+VERSION=$(npm view @ilyar/tlbc-wasm-snake@experimental version)
+bun add --dev --exact "@ilyar/tlbc-wasm-snake@$VERSION"
+bun install --frozen-lockfile
+bun qa
+```
+
+The install script copies the compiler, patches and build metadata to `public/tlbc`
+
+The `upstream` profile builds the unmodified TON PR for comparison and publishes only to GitHub Releases
+
+### Experimental Snake types
+
+Open [Snake types](src/page/tlbc.html) at `/tlbc/` to compare four schemas on the same BoC
+
+The `experimental` workflow profile pins [TON PR #2593 at e05ed9e](https://github.com/ton-blockchain/ton/tree/e05ed9eb8681d3b008b128d0feae8e2594df382d), applies the two patches in `patch/tlbc` and builds `@ilyar/tlbc-wasm-snake`
+
+Use the matching patched C++ library when compiling the generated code
+
+The playground installs [tlb-runtime 1.3.0](https://github.com/ilyar/tlb-runtime/releases/tag/preview-1.3.0-af18f2b) from GitHub Releases
+
+The form reads `x-tlb-snake` from JSON Schema to identify binary fields and their fixed lengths
 
 ### Playground
 
@@ -130,11 +153,15 @@ To update the compiler, publish a new source revision, change the dependency URL
 bun run build
 ```
 
-The build writes the site to `dist`, including its social preview
+The build writes the site to `dist` and renders [the main preview](public/social/preview.svg) and [the tlbc preview](src/page/tlbc.svg) as 1200 × 600 PNG files in `dist/social`
 
 `bun run build` and `bun run dev` download [ilyar.svg](https://github.com/ilyar/ilyar/blob/main/ilyar.svg) from `main` into `public`, the generated file is ignored by Git and requires network access to refresh
 
-The [release workflow](.github/workflows/release.yml) deploys GitHub Pages after QA, Chromium tests and the build pass, it also mirrors pushes to `main` and publishes the verified artifact to Codeberg
+The [release workflow](.github/workflows/release.yml) checks the exact compiler version in GitHub Packages and GitHub Releases before QA, Chromium tests, the build and the Codeberg mirror
+
+On `main` the workflow publishes a missing compiler only if its calculated version matches the pin, pull requests require an existing release
+
+GitHub Pages and Codeberg Pages receive the verified build after all checks pass
 
 For Codeberg, set `CODEBERG_AUDIENCE` in the GitHub Actions environment `codeberg` to the audience of a Codeberg JWT integration with write access to `ilyar/tlb`
 

@@ -1,0 +1,45 @@
+.snake-page {
+    max-width: 46rem;
+    margin: auto;
+    padding: 1.5rem 1rem 3rem;
+    line-height: 1.55;
+}
+.snake-page nav, .snake-page footer, .chain {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.snake-page nav { justify-content: space-between; }
+.snake-page nav span, .chain small { font-size: 13px; color: var(--muted); }
+.snake-page a { color: var(--focus); text-underline-offset: 3px; }
+.snake-page h1 { font-size: 2rem; margin: 1.5rem 0 0; }
+.snake-page h2 { font-size: 1.2rem; margin: 2rem 0 0; }
+.snake-page p { margin: .6rem 0; }
+.snake-page code, .examples li > a { font: 14px var(--mono); overflow-wrap: anywhere; }
+.snake-page figure { margin: 1.4rem 0; color: var(--muted); font-size: 14px; }
+.chain { margin: 8px 0; }
+.chain div {
+    flex: 1;
+    display: grid;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px;
+}
+.chain code { color: var(--text); }
+.examples { list-style: none; padding: 0; }
+.examples li {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    align-items: baseline;
+    gap: 6px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+.snake-page footer { flex-wrap: wrap; font-size: 14px; border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 2rem; }
+@media (max-width: 580px) {
+    .examples li { grid-template-columns: 1fr; }
+    .chain { gap: 6px; }
+    .chain div { padding: 8px; }
+}
