@@ -31,7 +31,7 @@
           <div class="fields-container">
             <div class="field-group schema-field" id="schema-column">
               <div class="label-row">
-                <span id="schema-label"><svg class="format-icon" aria-hidden="true" width="16" height="16"><use href="./iconly.svg#ui-schema"></use></svg>Schema</span>
+                <button type="button" class="column-toggle" id="schema-label" aria-expanded="true" aria-controls="schema-column"><svg class="format-icon" aria-hidden="true" width="16" height="16"><use href="./iconly.svg#ui-schema"></use></svg><span>Schema</span></button>
                 <div class="schema-controls">
                   <div id="schema-tabs" role="tablist" aria-label="Schema format"></div>
                   <select id="docs-sample" aria-label="Sample schemas">
@@ -43,32 +43,44 @@
                   <button type="button" class="icon-copy" id="copy-schema" aria-label="Copy schema" title="Copy schema"></button>
                 </div>
               </div>
-              <a id="sample-source" target="_blank" rel="noopener noreferrer" hidden></a>
-              <div class="editor-host" id="abi-editor" role="tabpanel" hidden></div>
-              <div class="editor-host" id="schema-editor" role="tabpanel"></div>
-              <span id="tolk-status" role="status" hidden></span>
-              <span id="schema-error" class="field-error" aria-live="polite"></span>
-              <div id="abi-error" class="field-error" aria-live="polite" hidden></div>
+              <div class="editor-stack">
+                <div class="schema-input">
+                  <div class="editor-host" id="abi-editor" role="tabpanel" hidden></div>
+                  <div class="editor-host" id="schema-editor" role="tabpanel"></div>
+                  <div class="schema-footer">
+                    <a id="sample-source" target="_blank" rel="noopener noreferrer" hidden></a>
+                    <span id="tolk-status" role="status" hidden></span>
+                  </div>
+                </div>
+                <span id="schema-error" class="field-error" aria-live="polite"></span>
+                <div id="abi-error" class="field-error" aria-live="polite" hidden></div>
+                <details id="tlbc-panel" open>
+                  <summary class="panel-summary"><svg class="format-icon" aria-hidden="true" width="16" height="16"><use class="when-closed" href="./iconly.svg#ui-export-closed"></use><use class="when-open" href="./iconly.svg#ui-export-open"></use></svg>tlbc -q -v</summary>
+                  <pre id="tlbc-output" tabindex="0" aria-label="tlbc report"></pre>
+                </details>
+              </div>
             </div>
 
             <div class="column-divider" role="separator" aria-label="Resize Schema column" aria-controls="schema-column" aria-orientation="vertical" tabindex="0"></div>
             <div class="field-group boc-field" id="boc-column">
               <div class="label-row">
-                <label for="boc"><img class="format-icon" src="./icon/boc.svg" width="16" height="16" alt="">BoC</label>
+                <button type="button" class="column-toggle" id="boc-label" aria-expanded="true" aria-controls="boc-column"><img class="format-icon" src="./icon/boc.svg" width="16" height="16" alt=""><span>BoC</span></button>
                 <div class="panel-actions">
                   <button type="button" class="icon-share" id="share" aria-label="Share schema and BoC" title="Copy a link to this schema and BoC"><svg aria-hidden="true" width="16" height="16"><use href="./iconly.svg#link"></use></svg></button>
                   <button type="button" class="icon-copy" id="copy-boc" aria-label="Copy BoC" title="Copy BoC"></button>
                 </div>
               </div>
-              <textarea aria-describedby="boc-error" name="boc" id="boc" placeholder="BoC in base64 or hex"></textarea>
-              <span id="boc-error" class="field-error" aria-live="polite"></span>
-              <section id="cell-inspector" aria-labelledby="fift-title" hidden>
-                <div class="label-row">
-                  <span id="fift-title"><img class="format-icon" src="./icon/fif.svg" width="16" height="16" alt="">Fift</span>
-                  <button type="button" class="icon-copy" id="copy-cells" aria-label="Copy Fift" title="Copy Fift"></button>
-                </div>
-                <pre id="cell-fift" tabindex="0" aria-labelledby="fift-title"></pre>
-              </section>
+              <div class="editor-stack">
+                <textarea aria-labelledby="boc-label" aria-describedby="boc-error" name="boc" id="boc" placeholder="BoC in base64 or hex"></textarea>
+                <span id="boc-error" class="field-error" aria-live="polite"></span>
+                <section id="cell-inspector" aria-labelledby="fift-title" hidden>
+                  <div class="label-row">
+                    <span id="fift-title"><img class="format-icon" src="./icon/fif.svg" width="16" height="16" alt="">Fift</span>
+                    <button type="button" class="icon-copy" id="copy-cells" aria-label="Copy Fift" title="Copy Fift"></button>
+                  </div>
+                  <pre id="cell-fift" tabindex="0" aria-labelledby="fift-title"></pre>
+                </section>
+              </div>
               <div id="root-control" hidden>
                 <label for="root-type">Decode as</label>
                 <select id="root-type"></select>
@@ -77,9 +89,9 @@
             </div>
 
             <div class="column-divider" role="separator" aria-label="Resize BoC column" aria-controls="boc-column" aria-orientation="vertical" tabindex="0"></div>
-            <div class="field-group data-field">
+            <div class="field-group data-field" id="data-column">
               <div class="label-row">
-                <span id="data-label"><svg class="format-icon" aria-hidden="true" width="16" height="16"><use href="./iconly.svg#ui-data"></use></svg>Data</span>
+                <button type="button" class="column-toggle" id="data-label" aria-expanded="true" aria-controls="data-column"><svg class="format-icon" aria-hidden="true" width="16" height="16"><use href="./iconly.svg#ui-data"></use></svg><span>Data</span></button>
                 <div role="tablist" id="data-tabs" aria-label="Data format"></div>
                 <div class="panel-actions">
                   <button type="button" class="icon-share" id="share-data" aria-label="Share schema and Data" title="Copy a link to this schema and Data"><svg aria-hidden="true" width="16" height="16"><use href="./iconly.svg#link"></use></svg></button>

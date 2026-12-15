@@ -156,6 +156,8 @@ export class App {
         document.getElementById('abi-error')!.hidden = !abi;
         document.getElementById('schema-error')!.hidden = abi;
         document.getElementById('tolk-status')!.hidden = !abi;
+        this.tlbcPanel.hidden = abi;
+        if (abi) this.refreshTlbcReport();
         for (const option of this.typeFormat.options) {
             if (option.value === 'abi' || option.value === 'tlb') option.hidden = !abi;
             if (option.hidden && option.selected) this.typeFormat.value = 'json';
@@ -200,6 +202,7 @@ export class App {
 
     private async loadSchema(source: string, abi: boolean): Promise<boolean> {
         const revision = ++this.schemaRevision;
+        this.refreshTlbcReport();
         this.schemaReady = false;
         this.schemaUnsupported = false;
         const status = document.getElementById('tolk-status')!;
@@ -288,6 +291,42 @@ export class App {
     private readonly copyTypes = document.querySelector<HTMLButtonElement>('#copy-types')!;
     private typeOptions: TypeExportOptions = {};
     private typeRevision = 0;
+    private readonly tlbcPanel = document.querySelector<HTMLDetailsElement>('#tlbc-panel')!;
+    private readonly tlbcOutput = document.getElementById('tlbc-output')!;
+    private reportWorker?: Worker;
+    private reportTimer?: number;
+
+    private fitTlbcReport() {
+        if (!this.tlbcPanel.open || this.tlbcPanel.hidden) return;
+        const overflow = this.tlbcOutput.scrollHeight - this.tlbcOutput.clientHeight;
+        this.tlbcPanel.classList.toggle('fits', this.schemaField.spareHeight >= overflow);
+    }
+
+    private refreshTlbcReport() {
+        clearTimeout(this.reportTimer);
+        this.reportWorker?.terminate();
+        this.reportWorker = undefined;
+        const schema = this.schemaField.value;
+        this.tlbcOutput.textContent = '';
+        if (!this.tlbcPanel.open || this.tlbcPanel.hidden || !schema.trim()) return;
+        this.tlbcOutput.textContent = 'Checking…';
+        this.reportTimer = window.setTimeout(() => {
+            const worker = new Worker(import.meta.env.BASE_URL + 'tlbc-worker.js');
+            this.reportWorker = worker;
+            const finish = (text: string) => {
+                worker.terminate();
+                if (this.reportWorker !== worker) return;
+                this.reportWorker = undefined;
+                this.tlbcOutput.textContent = text;
+                this.tlbcOutput.scrollTop = 0;
+                this.fitTlbcReport();
+            };
+            worker.onmessage = ({ data }) => finish(data.error ?? data.text);
+            worker.onerror = (event) => finish(event.message || 'Unable to run tlbc');
+            worker.postMessage({ schema, report: true });
+        }, 250);
+    }
+
     private cppWorker?: Worker;
     private async refreshTypes() {
         queueMicrotask(() => this.refreshDataForm());
@@ -365,7 +404,7 @@ export class App {
                     if (revision === this.typeRevision)
                         this.typeError.textContent = event.message || 'Unable to run tlbc';
                 };
-                worker.postMessage(schema);
+                worker.postMessage({ schema });
                 return;
             }
             const compiled =
@@ -635,6 +674,8 @@ export class App {
         );
         tabs('schema-tabs', ['Tolk', 'TLB'], this.schemaTab, (name) => void this.selectSchemaTab(name));
         this.typePanel.addEventListener('toggle', () => void this.refreshTypes());
+        this.tlbcPanel.addEventListener('toggle', () => this.refreshTlbcReport());
+        new window.ResizeObserver(() => this.fitTlbcReport()).observe(this.tlbcPanel.parentElement!);
         this.typeFormat.addEventListener('change', () => void this.refreshTypes());
         this.copyTypes.addEventListener('click', async () => {
             const revision = this.typeRevision;

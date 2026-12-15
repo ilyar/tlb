@@ -184,6 +184,10 @@ export class CodeEditor {
         });
     }
 
+    get spareHeight() {
+        return this.view.scrollDOM.clientHeight - Math.ceil(this.view.contentHeight);
+    }
+
     selectAll() {
         this.view.focus();
         this.view.dispatch({ selection: { anchor: 0, head: this.view.state.doc.length } });

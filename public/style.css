@@ -68,7 +68,7 @@ h1 a:hover {
 }
 .fields-container {
     display: grid;
-    grid-template-columns: minmax(0, var(--schema-width, 30fr)) 12px minmax(0, var(--boc-width, 30fr)) 12px minmax(0, var(--data-width, 40fr));
+    grid-template-columns: minmax(0, var(--column-0, 30fr)) 12px minmax(0, var(--column-1, 30fr)) 12px minmax(0, var(--column-2, 40fr));
     flex: 1;
 }
 .column-divider {
@@ -77,6 +77,44 @@ h1 a:hover {
     cursor: col-resize;
     touch-action: none;
     user-select: none;
+}
+.column-divider[aria-disabled="true"] { visibility: hidden; }
+.column-toggle {
+    color: inherit;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+}
+.column-toggle:hover { color: var(--focus); }
+.fields-container.dragging .column-toggle { cursor: grabbing; }
+.field-group.drop-target {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+    background: var(--wash);
+}
+.field-group.collapsed > :not(.label-row),
+.field-group.collapsed > .label-row > :not(.column-toggle) { display: none !important; }
+@media (width > 1100px) {
+    .field-group.collapsed { padding: 0; }
+    .field-group.collapsed > .label-row {
+        display: flex;
+        flex: 1;
+    }
+    .field-group.collapsed .column-toggle {
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        padding-top: 21px;
+        gap: 10px;
+        font-size: 15px;
+        border-radius: 8px;
+        outline-offset: -3px;
+    }
+    .collapsed .column-toggle span { writing-mode: vertical-rl; }
+    .collapsed .column-toggle:hover { background: var(--wash); }
 }
 .column-divider::after {
     content: "";
@@ -87,6 +125,7 @@ h1 a:hover {
 }
 .column-divider:is(:hover, :focus-visible, :active)::after { background: var(--focus); }
 .field-group {
+    --field-gap: 9px;
     min-width: 0;
     padding: 12px;
     background: var(--panel);
@@ -94,7 +133,7 @@ h1 a:hover {
     border-radius: 9px;
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: var(--field-gap);
 }
 .label-row {
     min-height: 32px;
@@ -139,26 +178,39 @@ select:hover {
     max-width: 100%;
     text-overflow: ellipsis;
 }
+.schema-input {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+.schema-footer { display: none; }
+.schema-input:has(#sample-source:not([hidden]), #tolk-status:not([hidden], :empty)) {
+    .editor-host { border-radius: 6px 6px 0 0; }
+    .schema-footer {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 10px;
+        background: var(--wash);
+        border: 1px solid var(--line);
+        border-top: 0;
+        border-radius: 0 0 6px 6px;
+        font-size: 13px;
+        line-height: 18px;
+    }
+}
 #sample-source {
-    align-self: flex-start;
-    max-width: 100%;
-    font-size: 13px;
     color: var(--focus);
     text-underline-offset: 3px;
     overflow-wrap: anywhere;
 }
+#tolk-status { flex: none; margin-inline-start: auto; color: var(--muted); }
 @media (width > 1100px) {
-    .fields-container:has(#sample-source:not([hidden])) {
-        --source-height: 18px;
-    }
     #sample-source {
-        line-height: var(--source-height);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-    }
-    .fields-container:has(#sample-source:not([hidden])) :is(.boc-field, .data-field) > .label-row {
-        margin-bottom: calc(var(--source-height) + 9px);
     }
 }
 #share-link {
@@ -316,7 +368,8 @@ select:hover {
     border-block-start: 1px solid var(--line);
     padding: 8px 0 0;
 }
-#cell-fift {
+#cell-fift,
+#tlbc-output {
     margin: 4px 0 0;
     padding: 8px;
     background: var(--code);
@@ -474,17 +527,22 @@ details[open] > .panel-summary .when-closed {
     gap: 6px;
     min-width: 0;
 }
-#schema-label, #fift-title, #data-label, .boc-field label[for=boc], .panel-summary {
+.column-toggle, #fift-title, .panel-summary {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     line-height: 20px;
 }
-:is(#schema-label, #fift-title, #data-label, label[for=boc], .panel-summary) > .format-icon {
+:is(.column-toggle, #fift-title, .panel-summary) > .format-icon {
     margin: 0;
     flex: none;
 }
-#type-panel > .panel-summary { min-height: 32px; }
+#tlbc-output {
+    max-height: 50dvh;
+    overflow: auto;
+    tab-size: 2;
+}
+:is(#type-panel, #tlbc-panel) > .panel-summary { min-height: 32px; }
 .schema-field .panel-actions { justify-self: end; }
 @container (min-width: 280px) and (max-width: 360px) {
     .schema-field > .label-row { column-gap: 10px; }
@@ -733,22 +791,46 @@ details[open] > .panel-summary .when-closed {
     font-size: 0;
     gap: 0;
 }
+.editor-stack { display: contents; }
 #type-panel { position: relative; }
 @media (width > 1100px) {
-    #cell-fift {
-        max-height: 100dvh;
-        overflow: auto;
-    }
-    .data-field > .editor-host { flex-basis: 12rem; }
-    #type-panel[open] {
+    #app { height: 100dvh; }
+    .app-container, .form-container, .fields-container, .field-group { min-height: 0; }
+    .fields-container { grid-template-rows: minmax(0, 1fr); }
+    .field-group { overflow: auto; }
+    .editor-stack {
         display: flex;
         flex-direction: column;
-        flex: 1 0 auto;
+        flex: 1;
+        min-height: 0;
+        gap: inherit;
+        overflow: auto;
     }
-    #type-panel[open]::details-content { display: contents; }
-    #type-output { flex: 1 0 auto; }
+    .editor-host, #boc {
+        flex: 1 1 0;
+        min-height: 5rem;
+    }
+    #cell-inspector, #tlbc-panel[open], #type-panel[open] {
+        display: flex;
+        flex-direction: column;
+    }
+    #cell-inspector, #tlbc-panel[open] {
+        flex: 0 1 auto;
+        min-height: 8rem;
+        max-height: calc((100% - var(--field-gap)) / 2);
+    }
+    #tlbc-panel[open].fits { max-height: none; }
+    details[open]::details-content { display: contents; }
+    #cell-fift, #tlbc-output, #type-output {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+    #type-output { flex-basis: 0; height: auto; }
+    .file-tab-scroll, .export-actions { flex: none; }
+    #type-panel[open] { flex: 1 1 0; min-height: 10rem; }
+    .field-error, .field-notice { flex: none; }
 }
 details[open] > .panel-summary { padding-inline-end: 38px; min-height: 30px; }
 details > .icon-copy { position: absolute; inset-inline-end: 0; top: 0; }
 #tolk-status:empty { display: none; }
-#tolk-status { color: var(--muted); font-size: 13px; }

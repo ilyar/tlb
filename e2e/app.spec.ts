@@ -497,6 +497,68 @@ test('keeps panel icons centered and separates the schema title from its control
     }
 });
 
+test('swaps columns by dragging or using Alt and the arrow keys', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('./#counter');
+    const value = page.getByRole('spinbutton', { name: 'value', exact: true });
+    await value.fill('17');
+    const schema = page.locator('#schema-label');
+    const data = page.locator('#data-column');
+    const order = () => page.locator('.column-toggle').allTextContents();
+    const width = (await data.boundingBox())!.width;
+    await schema.dragTo(data);
+    expect(await order()).toEqual(['Data', 'BoC', 'Schema']);
+    await expect(schema).toHaveAttribute('aria-expanded', 'true');
+    expect((await data.boundingBox())!.width).toBeCloseTo(width, 0);
+    await page.getByRole('separator', { name: 'Resize Data column' }).press('ArrowRight');
+    expect((await data.boundingBox())!.width).toBeGreaterThan(width);
+    await schema.click();
+    await schema.press('Alt+ArrowLeft');
+    expect(await order()).toEqual(['Data', 'Schema', 'BoC']);
+    await expect(schema).toHaveAttribute('aria-expanded', 'false');
+    await schema.press('Enter');
+    await expect(page.locator('#schema')).toBeVisible();
+    await expect(value).toHaveValue('17');
+    await page.setViewportSize({ width: 375, height: 800 });
+    await schema.press('Alt+ArrowUp');
+    expect(await order()).toEqual(['Schema', 'Data', 'BoC']);
+});
+
+test('collapses columns and restores their widths and editor state', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('./#counter');
+    const schema = page.locator('#schema-column');
+    const boc = page.locator('#boc-column');
+    const data = page.locator('#data-column');
+    const value = page.getByRole('spinbutton', { name: 'value', exact: true });
+    await value.fill('17');
+    await page.getByRole('separator').first().press('ArrowRight');
+    const widths = () => page.locator('.field-group').evaluateAll((items) => items.map((el) => el.clientWidth));
+    const initial = await widths();
+    for (const column of [schema, boc, data]) {
+        const toggle = column.locator('.column-toggle');
+        await toggle.locator('.format-icon').click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(column).toHaveCSS('width', '44px');
+        await expect(toggle.locator('span')).toHaveCSS('writing-mode', 'vertical-rl');
+        await toggle.press('Enter');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        expect(await widths()).toEqual(initial);
+    }
+    await page.locator('#boc-label').click();
+    const before = await widths();
+    await page.getByRole('separator').press('ArrowRight');
+    expect((await widths())[0]).toBeGreaterThan(before[0]);
+    await page.locator('#schema-label').click();
+    await expect(page.locator('#data-label')).toBeDisabled();
+    await expect(value).toHaveValue('17');
+    await page.setViewportSize({ width: 375, height: 800 });
+    await expect(page.locator('#boc')).toBeHidden();
+    await page.locator('#boc-label').click();
+    await expect(page.locator('#boc')).toBeVisible();
+    await expect(page.locator('#boc')).not.toHaveValue('');
+});
+
 test('resizes adjacent columns and lets the full Fift listing flow on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 800 });
     await page.goto('./#dns');
@@ -804,6 +866,54 @@ test('views and copies Python, Go and Kotlin types', async ({ page }) => {
         await page.locator('#copy-types').click();
         expect(await page.locator('body').getAttribute('data-copied')).toBe(await output.textContent());
     }
+});
+
+test('fits long Fift and tlbc reports inside the desktop viewport', async ({ page }) => {
+    await page.goto('./#mldsa44');
+    const report = page.locator('#tlbc-output');
+    await expect(report).toContainText('type size =256+2R');
+    for (const [width, height] of [
+        [1440, 900],
+        [1120, 600],
+    ]) {
+        await page.setViewportSize({ width, height });
+        const editor = (await page.locator('.schema-input').boundingBox())!;
+        const panel = (await page.locator('#tlbc-panel').boundingBox())!;
+        expect(Math.abs(editor.height - panel.height)).toBeLessThanOrEqual(1);
+        expect(await report.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        expect(await page.locator('#cell-fift').evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
+    }
+    await page.setViewportSize({ width: 1920, height: 960 });
+    await expect.poll(() => report.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+    expect(await page.locator('#schema-editor .cm-scroller').evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(
+        true,
+    );
+    expect((await page.locator('#tlbc-panel').boundingBox())!.height).toBeGreaterThan(
+        (await page.locator('#schema-editor').boundingBox())!.height,
+    );
+    await page.setViewportSize({ width: 1800, height: 1200 });
+    await page.goto('./#counter');
+    await expect(report).toContainText('Counter');
+    expect(await report.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+    expect((await page.locator('#tlbc-panel').boundingBox())!.height).toBeLessThan(
+        (await page.locator('#schema-editor').boundingBox())!.height,
+    );
+});
+
+test('shows the tlbc report by default and updates it with the TLB schema', async ({ page }) => {
+    await page.goto('./#mldsa44');
+    const report = page.locator('#tlbc-output');
+    await expect(report).toContainText('type size =256+2R');
+    await expect(report).toContainText('SnakeBytes 2420');
+    await expect(page.locator('#type-panel')).not.toHaveAttribute('open');
+    await page.locator('#schema').fill('broken schema');
+    await expect(report).toContainText('schema.tlb:1:');
+    await page.locator('#schema').fill('item$0 x:uint8 = Item;');
+    await expect(report).toContainText('type size =9 (fixed)');
+    await expect(report).not.toContainText('MlDsa44');
+    await page.getByRole('tab', { name: 'Tolk', exact: true }).click();
+    await expect(page.locator('#tlbc-panel')).toBeHidden();
 });
 
 test('generates C++ files and reports tlbc errors', async ({ page }) => {

@@ -1,5 +1,5 @@
 /* global self, importScripts, FS, callMain */
-self.onmessage = ({ data: schema }) => {
+self.onmessage = ({ data: { schema, report } }) => {
     const diagnostics = [];
     self.Module = {
         noInitialRun: true,
@@ -9,6 +9,12 @@ self.onmessage = ({ data: schema }) => {
         onRuntimeInitialized() {
             try {
                 FS.writeFile('schema.tlb', schema);
+                if (report) {
+                    const status = callMain(['-q', '-v', 'schema.tlb']);
+                    const text = diagnostics.join('\n');
+                    self.postMessage(status ? { error: text || 'tlbc exited with status ' + status } : { text });
+                    return;
+                }
                 const status = callMain(['-o', 'schema-auto', '-n', 'schema::gen', '-z', 'schema.tlb']);
                 if (status) throw new Error('tlbc exited with status ' + status);
                 const files = {};

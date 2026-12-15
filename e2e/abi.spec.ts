@@ -227,7 +227,6 @@ test('keeps the documentation link in place while Tolk compiles', async ({ page 
     await page.goto('./#tlb-share');
     const source = page.locator('#sample-source');
     await expect(source).toBeVisible();
-    const top = await source.evaluate((link: HTMLElement) => link.offsetTop);
     const tolk = page.getByRole('tab', { name: 'Tolk', exact: true });
     const compiling = await tolk.evaluate((tab: HTMLElement) => {
         tab.click();
@@ -236,9 +235,9 @@ test('keeps the documentation link in place while Tolk compiles', async ({ page 
             top: document.getElementById('sample-source')!.offsetTop,
         };
     });
-    expect(compiling).toEqual({ status: 'Compiling…', top });
+    expect(compiling.status).toBe('Compiling…');
     await expect(page.locator('#tolk-status')).toBeEmpty();
-    expect(await source.evaluate((link: HTMLElement) => link.offsetTop)).toBe(top);
+    expect(await source.evaluate((link: HTMLElement) => link.offsetTop)).toBe(compiling.top);
 });
 
 test('selects the Share documentation link by the active schema format', async ({ page }) => {
@@ -249,16 +248,18 @@ test('selects the Share documentation link by the active schema format', async (
     await expect(source).toHaveAttribute('href', 'https://github.com/ilyar/tlb/blob/main/src/share/tlb/share.ts');
     await expect(source).toHaveText('View the TLB Share implementation on GitHub');
     await expect(source).toBeInViewport();
-    expect(await source.evaluate((link) => link.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
-        await page.locator('#schema-editor').evaluate((editor) => editor.getBoundingClientRect().top),
-    );
+    const [editor, link, report] = await page
+        .locator('#schema-editor, #sample-source, #tlbc-panel')
+        .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()));
+    expect(link.top).toBeGreaterThanOrEqual(editor.bottom);
+    expect(link.bottom).toBeLessThanOrEqual(report.top);
     await tolk.click();
     await expect(page.locator('#abi')).toContainText('contract Share');
     await expect(source).toHaveAttribute('href', 'https://github.com/ilyar/tlb/blob/main/src/share/tolk/share.ts');
     await expect(source).toHaveText('View the Tolk ABI Share implementation on GitHub');
     await expect(source).toBeInViewport();
-    expect(await source.evaluate((link) => link.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
-        await page.locator('#abi-editor').evaluate((editor) => editor.getBoundingClientRect().top),
+    expect(await source.evaluate((link) => link.getBoundingClientRect().top)).toBeGreaterThanOrEqual(
+        await page.locator('#abi-editor').evaluate((editor) => editor.getBoundingClientRect().bottom),
     );
     await tlb.click();
     await expect(source).toHaveAttribute('href', 'https://github.com/ilyar/tlb/blob/main/src/share/tlb/share.ts');
