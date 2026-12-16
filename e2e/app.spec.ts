@@ -304,6 +304,53 @@ test('opens a shared BoC with the default root after an explicit local selection
     await expect(page.locator('#data')).toHaveText(/"kind": "Second"/);
 });
 
+test('opens both TEP-911 message bodies in TLB and Tolk', async ({ page }) => {
+    for (const [id, hash] of [
+        ['tep-911', '14580f60e8ac59aa781df507237f422cdef57c9c3d083eaa0b1bfa31d65fbf6e'],
+        ['tep-911-bip39', 'e2182ab64636d6663b97883ea52934e91717aa9a6b5e4b0173ed373d872e738d'],
+    ]) {
+        await page.goto('./#' + id);
+        await expect(page.locator('#cell-fift')).toContainText(hash);
+        await expect(page.locator('#tlbc-output')).toContainText('type size =859+1R');
+        await expect(page.locator('#data')).toContainText('InternalMsgBody');
+        const form = page.locator('#data-form');
+        const network = form.getByRole('spinbutton', { name: 'network_global_id' });
+        const wallet = form.getByLabel('wallet', { exact: true });
+        const hashes = form.getByLabel('public_key_hash', { exact: true });
+        await expect(network).toHaveValue('-239');
+        await expect(hashes).toHaveCount(2);
+        const friendly = await wallet.inputValue();
+        const ml = await hashes.first().inputValue();
+        const slh = await hashes.last().inputValue();
+        expect(ml).toMatch(/^[a-f0-9]{128}$/i);
+        expect(slh).toMatch(/^[a-f0-9]{128}$/i);
+        if (id === 'tep-911') await expect(page.locator('#data')).toContainText(/00342a64/i);
+        await page.getByRole('tab', { name: 'Tolk', exact: true }).click();
+        await expect(page.locator('#data')).toContainText('ReserveKeys');
+        await expect(form.locator('[placeholder="JSON"]')).toHaveCount(0);
+        await expect(network).toHaveValue('-239');
+        await expect(hashes.first()).toHaveValue(ml);
+        await expect(hashes.last()).toHaveValue(slh);
+        await expect(wallet).toHaveValue(friendly);
+        await form.getByLabel('wallet format').selectOption('raw');
+        await expect(wallet).toHaveValue(/^0:[0-9a-f]{64}$/);
+        await form.getByLabel('wallet format').selectOption('friendly');
+        await expect(wallet).toHaveValue(friendly);
+        await expect(page.locator('#sample-source')).toHaveAttribute(
+            'href',
+            /0911-post-quantum-backup-commitments.md$/,
+        );
+        await hashes.last().fill(slh.slice(2));
+        await expect(page.locator('#boc')).toHaveValue('');
+        await hashes.last().fill('00'.repeat(64));
+        await expect(page.locator('#boc')).not.toHaveValue('');
+        await expect(page.locator('#cell-fift')).not.toContainText(hash);
+        await hashes.last().fill(slh);
+        await expect(page.locator('#cell-fift')).toContainText(hash);
+        await expect(page.locator('#data-error')).toBeEmpty();
+    }
+});
+
 test('reads a share envelope pasted into BoC using the documented schema', async ({ page }) => {
     await openBoc(page, '_ x:uint1 = T;', 'te6cckEBAQEAAwAAAcCO6ba2');
     await page.locator('#share').click();
@@ -314,6 +361,8 @@ test('reads a share envelope pasted into BoC using the documented schema', async
         'ML-DSA-44 · SnakeBytes',
         'ML-DSA-44 · SnakeData',
         'ML-DSA-44 · ByteChain',
+        'TEP-911 · Native TON',
+        'TEP-911 · BIP-39',
         'TLB Share',
         'Time for meet',
         'Inline SnakeString',
@@ -966,7 +1015,7 @@ test('exports Share from Tolk to C++ with built-in SnakeString', async ({ page }
 test('keeps the original Tolk source across tabs and shares it with the cell', async ({ page }) => {
     await page.goto('./#tolk-abi-counter');
     const formats = page.locator('#schema-tabs');
-    await expect(page.getByRole('textbox', { name: 'value', exact: true })).toHaveValue('42');
+    await expect(page.getByRole('spinbutton', { name: 'value', exact: true })).toHaveValue('42');
     const abi = await page.locator('#abi').innerText();
     const boc = await page.locator('#boc').inputValue();
     await formats.getByText('TLB', { exact: true }).click();
@@ -986,7 +1035,7 @@ test('keeps the original Tolk source across tabs and shares it with the cell', a
 
 test('copies the visible schema, BoC, JSON, active export and inspection independently', async ({ page }) => {
     await page.goto('./#tolk-abi-counter');
-    await expect(page.getByRole('textbox', { name: 'value', exact: true })).toHaveValue('42');
+    await expect(page.getByRole('spinbutton', { name: 'value', exact: true })).toHaveValue('42');
     await page.evaluate(() =>
         Object.defineProperty(navigator, 'clipboard', {
             value: {

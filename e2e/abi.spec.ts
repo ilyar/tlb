@@ -71,7 +71,8 @@ test('loads the ABI codec only when opening ABI and displays installed versions'
     );
     expect(workers.some((url) => url.includes('tolk-worker'))).toBe(false);
     await page.locator('#docs-sample').selectOption({ label: 'Tolk counter' });
-    await expect(page.getByRole('textbox', { name: 'value', exact: true })).toHaveValue('42');
+    await expect(page.locator('#data')).toContainText('"$": "Counter"');
+    await expect(page.getByRole('spinbutton', { name: 'value', exact: true })).toHaveValue('42');
     expect(workers.filter((url) => url.includes('tolk-worker'))).toHaveLength(1);
     expect(scripts.some((url) => /abi-processor/.test(url))).toBe(true);
     expect(scripts.some((url) => converter.test(url))).toBe(false);
@@ -86,6 +87,25 @@ test('loads the ABI codec only when opening ABI and displays installed versions'
     expect(errors).toEqual([]);
 });
 
+test('edits non-byte-aligned bits as fixed-width hex in both forms', async ({ page }) => {
+    const abi = structuredClone(counterAbi);
+    abi.unique_types[13] = { kind: 'bitsN', n: 5 };
+    const boc = beginCell().storeUint(3, 5).endCell().toBoc().toString('base64');
+    for (const schema of ['_ value:bits5 = Counter;', abi]) {
+        await page.goto(shareLink(schema, boc));
+        const input = page.locator('#data-form').getByLabel('value', { exact: true });
+        await expect(input).toHaveValue('03');
+        await input.fill('20');
+        await expect(page.locator('#boc')).toHaveValue('');
+        await input.fill('1F');
+        await expect(page.locator('#boc')).toHaveValue(
+            beginCell().storeUint(31, 5).endCell().toBoc().toString('base64'),
+        );
+        await input.fill('03');
+        await expect(page.locator('#boc')).toHaveValue(boc);
+    }
+});
+
 test('keeps ABI decoding and JSON intact when TL-B export rejects a physical kind field', async ({ page }) => {
     const abi = structuredClone(counterAbi) as typeof aliasAddress;
     abi.unique_types[13] = { kind: 'uintN', n: 64 };
@@ -93,6 +113,13 @@ test('keeps ABI decoding and JSON intact when TL-B export rejects a physical kin
     const cell = beginCell().storeUint(9007199254740993n, 64).storeUint(17, 64).endCell();
     const boc = cell.toBoc().toString('base64');
     await page.goto(shareLink(abi, boc));
+    const form = page.locator('#data-form');
+    await form.getByLabel('value format').selectOption('hex');
+    await expect(form.getByLabel('value', { exact: true })).toHaveValue('0020000000000001');
+    await form.getByLabel('value', { exact: true }).fill('0020000000000002');
+    await expect(page.locator('#boc')).not.toHaveValue(boc);
+    await form.getByLabel('value', { exact: true }).fill('0020000000000001');
+    await expect(page.locator('#boc')).toHaveValue(boc);
     await page.getByRole('tab', { name: 'JSON', exact: true }).click();
     await expect(page.locator('#data')).toContainText('9007199254740993');
     const data = await page.locator('#data').innerText();
@@ -125,6 +152,13 @@ for (const present of [false, true]) {
         const cell = beginCell().storeUint(0x1107, 16).storeAddress(owner).endCell();
         const boc = cell.toBoc().toString('base64');
         await page.goto(shareLink(aliasAddress, boc));
+        const form = page.locator('#data-form');
+        await expect(form.getByRole('spinbutton', { name: 'x', exact: true })).toHaveValue('7');
+        const optional = form.getByLabel('owner type');
+        await expect(optional).toHaveValue(present ? '0' : '1');
+        await optional.selectOption({ label: 'some' });
+        await form.getByLabel('owner', { exact: true }).fill(new Address(0, Buffer.alloc(32, 7)).toString());
+        if (!present) await optional.selectOption({ label: 'none' });
         await page.getByRole('tab', { name: 'JSON', exact: true }).click();
         await expect(page.locator('#data')).toContainText('"x": "7"');
         const data = await page.locator('#data').innerText();
@@ -276,11 +310,11 @@ test('opens the default Counter in Tolk ABI without a conversion warning', async
     await expect(page.getByRole('spinbutton', { name: 'value', exact: true })).toHaveValue('42');
     const boc = await page.locator('#boc').inputValue();
     await page.getByRole('tab', { name: 'Tolk', exact: true }).click();
-    await expect(page.getByRole('textbox', { name: 'value', exact: true })).toHaveValue('42');
+    await expect(page.getByRole('spinbutton', { name: 'value', exact: true })).toHaveValue('42');
     await expect(page.locator('#abi-error')).toBeEmpty();
     await expect(page.locator('#abi')).not.toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#boc')).toHaveValue(boc);
-    await page.getByRole('textbox', { name: 'value', exact: true }).fill('43');
+    await page.getByRole('spinbutton', { name: 'value', exact: true }).fill('43');
     await expect(page.locator('#data-error')).toBeEmpty();
     await page.getByRole('tab', { name: 'TLB', exact: true }).click();
     await expect(page.getByRole('spinbutton', { name: 'value', exact: true })).toHaveValue('43');
@@ -357,18 +391,18 @@ for (const format of ['TLB', 'Tolk']) {
         await expect(form.getByRole('group', { name: 'schema: Schema', exact: true })).toBeVisible();
         await expect(form.getByRole('group', { name: 'payload: Payload', exact: true })).toBeVisible();
         const abi = format === 'Tolk';
-        await form.getByLabel('schema type').selectOption({ label: abi ? 'Schema_abi' : 'abi' });
+        await form.getByLabel('schema type').selectOption({ label: 'abi' });
         await form
             .getByRole('group', { name: 'schema: Schema', exact: true })
             .getByLabel('data', { exact: true })
             .fill('{}');
-        await form.getByLabel('payload type').selectOption({ label: abi ? 'Payload_boc' : 'boc' });
+        await form.getByLabel('payload type').selectOption({ label: 'boc' });
         await expect(page.locator('#data-error')).toBeEmpty();
         await expect(form.getByRole('button', { name: 'Add value' })).toHaveCount(0);
         await expect(
             form.getByRole('group', { name: 'payload: Payload', exact: true }).getByLabel('data', { exact: true }),
         ).not.toHaveValue('');
-        await form.getByLabel('value type').selectOption({ label: abi ? 'Boc_hex' : 'hex' });
+        await form.getByLabel('value type').selectOption({ label: 'hex' });
         await form
             .getByRole('group', { name: 'payload: Payload', exact: true })
             .getByLabel('data', { exact: true })
@@ -398,7 +432,7 @@ test('compiles local Tolk, exports the ABI and clears stale output on errors', a
         .replace('value:', 'count:');
     await page.locator('#abi').fill(source);
     await expect(output).toContainText('"contract_name": "Count"');
-    await expect(page.getByRole('textbox', { name: 'count', exact: true })).toHaveValue('42');
+    await expect(page.getByRole('spinbutton', { name: 'count', exact: true })).toHaveValue('42');
     await page.locator('#abi').fill('struct Broken {');
     await expect(page.locator('#abi-error')).toContainText('schema.tolk');
     await expect(output).toBeEmpty();

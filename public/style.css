@@ -753,7 +753,7 @@ details[open] > .panel-summary .when-closed {
     color: var(--key);
     font: 13px var(--mono);
 }
-#data-form .integer-field { flex: 0 0 auto; }
+#data-form .formatted-field:has(input) { flex: 0 0 auto; }
 .integer-256 { container-type: inline-size; }
 #data-form .integer-256 input {
     /* Reserve the input padding and fit 64 hex or 78 decimal digits */

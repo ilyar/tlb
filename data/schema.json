@@ -97,7 +97,7 @@
         ]
       },
       "tolk": {
-        "enum": ["counter", "share", "mldsa44", "mldsa44-data", "mldsa44-chain"]
+        "enum": ["counter", "share", "mldsa44", "mldsa44-data", "mldsa44-chain", "tep-911"]
       },
       "format": {
         "enum": ["tlb", "tolk"]

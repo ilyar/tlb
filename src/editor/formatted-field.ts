@@ -1,3 +1,6 @@
+import { Address, beginCell, Cell } from '@ton/core';
+
+import { parseBits } from '../bit-string';
 import { byteChainCells } from '../byte-chain';
 
 function formattedField(name: string, title: string, formats: string[], control: 'textarea' | 'input') {
@@ -17,6 +20,72 @@ function formattedField(name: string, title: string, formats: string[], control:
     input.autocapitalize = 'off';
     field.append(header, input);
     return { field, format, input };
+}
+
+export function addressField(name: string, value: string, raw: boolean, edit: (value: string) => void) {
+    const { field, format, input } = formattedField(name, 'address', ['Friendly', 'Raw'], 'input');
+    let address: Address | undefined;
+    function read(text: string) {
+        try {
+            address = Address.parse(text);
+        } catch {
+            address = undefined;
+        }
+        format.disabled = !address && !!text;
+        input.setCustomValidity(address ? '' : 'Enter a TON address');
+    }
+    function display() {
+        if (address) input.value = format.value === 'raw' ? address.toRawString() : address.toString();
+    }
+    input.value = value;
+    read(value);
+    display();
+    format.onchange = display;
+    input.oninput = () => {
+        read(input.value.trim());
+        edit(address ? (raw ? address.toRawString() : address.toString()) : input.value);
+    };
+    input.onblur = display;
+    return field;
+}
+
+export function bitsField(name: string, width: number, value: string, slice: boolean, edit: (value: string) => void) {
+    const row = document.createElement('label');
+    row.textContent = `${name}: bits${width} · Hex`;
+    const input = document.createElement(width > 256 ? 'textarea' : 'input');
+    input.setAttribute('aria-label', name);
+    input.spellcheck = false;
+    const digits = Math.ceil(width / 4);
+    input.value = value.replace(/^hex:/, '');
+    if (value && !value.startsWith('hex:')) {
+        try {
+            const bits = slice ? Cell.fromBase64(value).bits : parseBits(value);
+            if (bits.length === width && width > 0) {
+                const cell = beginCell().storeBits(bits).endCell();
+                input.value = cell.beginParse().loadUintBig(width).toString(16).padStart(digits, '0').toUpperCase();
+            }
+        } catch {
+            // Keep the draft editable after switching back from JSON
+        }
+    }
+    function read() {
+        const hex = input.value.trim();
+        try {
+            if (hex.length !== digits || /[^0-9a-f]/i.test(hex)) throw new Error();
+            const cell = beginCell()
+                .storeUint(hex ? BigInt('0x' + hex) : 0n, width)
+                .endCell();
+            input.setCustomValidity('');
+            return slice ? cell.toBoc().toString('base64') : cell.bits.toString();
+        } catch {
+            input.setCustomValidity(`Enter ${width} bits in hex`);
+            return 'hex:' + hex;
+        }
+    }
+    read();
+    input.oninput = () => edit(read());
+    row.append(input);
+    return row;
 }
 
 export function byteField(
@@ -75,7 +144,6 @@ export function integerField(
     edit: (decimal: string) => void,
 ) {
     const { field, format, input } = formattedField(name, title, ['Decimal', 'Hex'], 'input');
-    field.classList.add('integer-field');
     if (bits === 256) field.classList.add('integer-256');
     const digits = bits ? Math.ceil(bits / 4) : 1;
     const validDecimal = /^-?\d+$/;

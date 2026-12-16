@@ -6,6 +6,10 @@ import { byteChainFields } from '../byte-chain';
 export interface FormSchema extends JSONSchemaObject {
     byteLength?: number | null;
     bitWidth?: number;
+    cellOf?: FormSchema;
+    sliceBits?: number;
+    decimalString?: boolean;
+    rawAddress?: boolean;
     constructorLabel?: string;
     discriminator?: 'kind' | '$';
     properties?: Record<string, FormSchema>;

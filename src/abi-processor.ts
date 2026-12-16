@@ -179,7 +179,11 @@ export class AbiProcessor {
                 return this.external(value);
             case 'cell':
                 return Cell.fromBase64(String(object(value).$cell));
-            case 'bitsN':
+            case 'bitsN': {
+                const encoded = String(object(value).$slice);
+                if (encoded.startsWith('hex:')) throw new Error(`Enter ${ty.n} bits in hex`);
+                return Cell.fromBase64(encoded).beginParse();
+            }
             case 'slice':
             case 'remaining':
                 return Cell.fromBase64(String(object(value).$slice)).beginParse();

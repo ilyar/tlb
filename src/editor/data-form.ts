@@ -1,6 +1,6 @@
 import { Cell } from '@ton/core';
 
-import { byteField, integerField } from './formatted-field';
+import { addressField, bitsField, byteField, integerField } from './formatted-field';
 import type { FormSchema as Schema } from './form-schema';
 
 // Preserve unfinished JSON inside a structured field when switching tabs or copying Data.
@@ -49,6 +49,34 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
 
     function field(source: Schema, value: Value | undefined, name: string, edit: Edit, depth: number): HTMLElement {
         const node = resolve(source);
+        const obj = record(value);
+        if (node.cellOf && depth < 24) {
+            return field(
+                node.cellOf,
+                obj?.ref,
+                name,
+                (ref, rebuild) => edit({ ...obj, ref: ref ?? null }, rebuild),
+                depth + 1,
+            );
+        }
+        if (
+            (node.rawAddress || node['x-tlb-type'] === 'MsgAddressInt') &&
+            (value === undefined || typeof value === 'string')
+        )
+            return addressField(name, value ?? '', !!node.rawAddress, edit);
+        const fixedBits = /^bits(\d+)$/.exec(node['x-tlb-type'] ?? '');
+        if (node.sliceBits !== undefined || fixedBits) {
+            const key = node.sliceBits !== undefined ? '$slice' : '$bits';
+            const bits = obj?.[key];
+            if (value === undefined || typeof bits === 'string')
+                return bitsField(
+                    name,
+                    node.sliceBits ?? Number(fixedBits![1]),
+                    typeof bits === 'string' ? bits : '',
+                    key === '$slice',
+                    (text) => edit({ [key]: text }),
+                );
+        }
         if (node.byteLength !== undefined && (value === undefined || typeof value === 'string'))
             return byteField(name, node.title!, node.byteLength, value ?? '', edit);
         if (
@@ -68,23 +96,19 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
         group.append(legend);
         const row = document.createElement('label');
         row.textContent = node.title ? `${name}: ${node.title}` : name;
-        const obj = record(value);
         if (node.oneOf && depth < 24 && !obj?.$external) {
             const variants = node.oneOf.map(resolve);
             const select = document.createElement('select');
             select.setAttribute('aria-label', name + ' type');
             for (const [index, variant] of variants.entries()) {
-                select.add(
-                    new Option(
-                        String(
-                            variant.constructorLabel ??
-                                variant.properties?.[variant.discriminator ?? 'kind']?.const ??
-                                variant.type ??
-                                index,
-                        ),
-                        String(index),
-                    ),
+                const label = String(
+                    variant.constructorLabel ??
+                        variant.properties?.[variant.discriminator ?? 'kind']?.const ??
+                        variant.type ??
+                        index,
                 );
+                const prefix = node.title + '_';
+                select.add(new Option(label.startsWith(prefix) ? label.slice(prefix.length) : label, String(index)));
             }
             const selected = variants.findIndex((v) =>
                 v.properties?.[v.discriminator ?? 'kind']
@@ -120,8 +144,7 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
             const kind = node.properties[discriminator]?.const;
             if (kind !== undefined) current[discriminator] = kind;
             if (depth === 0 && !node.title && typeof kind === 'string') legend.textContent = kind;
-            if (depth > 0 && node.constructorLabel && node.title && node.constructorLabel !== node.title)
-                legend.textContent += ` · ${node.constructorLabel}`;
+            if (node.constructorLabel && node.constructorLabel !== node.title) legend.title = node.constructorLabel;
             for (const [key, child] of Object.entries(node.properties)) {
                 if (child.const !== undefined) {
                     current[key] = child.const;
@@ -179,7 +202,8 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
                 if (wrapper) edit({ [wrapper]: input.value });
                 else if (node['x-tlb-type'] === 'Cell') edit({ $cell: input.value });
                 else if (node.type === 'string' && node['x-tlb-type']?.startsWith('bits')) edit({ $bits: input.value });
-                else if (node.type === 'integer') edit(input.value === '' ? undefined : Number(input.value));
+                else if (node.type === 'integer')
+                    edit(input.value === '' ? undefined : node.decimalString ? input.value : Number(input.value));
                 else edit(input.value);
             };
             row.append(input);
@@ -208,6 +232,9 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
         const node = resolve(source);
         if (node.const !== undefined) return node.const;
         if (depth >= 24) return null;
+        if (node.cellOf) return { ref: initial(node.cellOf, depth + 1) };
+        if (node.sliceBits !== undefined) return { $slice: '' };
+        if (node['x-tlb-type']?.startsWith('bits')) return { $bits: '' };
         if (node.oneOf?.length) return initial(node.oneOf[0], depth + 1);
         if (node['x-tlb-type'] === 'Cell') return { $cell: Cell.EMPTY.toBoc().toString('base64') };
         if (node.properties) {
@@ -220,8 +247,8 @@ export function renderDataForm(host: HTMLElement, schema: Schema, text: string, 
         if (node.type === 'object') return {};
         if (node.type === 'array') return [];
         if (node.type === 'boolean') return false;
-        if (node.type === 'integer') return Math.max(0, node.minimum ?? 0);
-        if (node.pattern === '^-?[0-9]+$') return '0';
+        if (node.type === 'integer') return node.decimalString ? '0' : Math.max(0, node.minimum ?? 0);
+        if (node['x-tlb-type'] === 'bigint' || node.pattern === '^-?[0-9]+$') return '0';
         return node.type === 'null' ? null : '';
     }
 

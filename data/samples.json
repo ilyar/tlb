@@ -314,6 +314,28 @@
     "tolk": "mldsa44-chain"
   },
   {
+    "id": "tep-911",
+    "group": "Usecase",
+    "title": "TEP-911 · Native TON",
+    "schema": "addr_std$100 workchain_id:int8 address:bits256 = MsgAddressInt;\n\nml_dsa_44_sha512#01 public_key_hash:bits512\n  = MlDsa44Commitment;\nslh_dsa_sha2_192s_sha512#02 public_key_hash:bits512\n  = SlhDsaSha2_192sCommitment;\n\nreserve_key_record#02\n  network_global_id:int32\n  wallet:MsgAddressInt\n  ml_dsa:MlDsa44Commitment\n  slh_dsa:^SlhDsaSha2_192sCommitment\n  = ReserveKeyRecord;\n\nreserve_keys#5253564b record:ReserveKeyRecord\n  = InternalMsgBody;",
+    "boc": "te6cckEBAgEAsgAB11JTVksC////EYAAD+47hRzq8cDXotd8Kmw7u/StSARFuJIgTDwLVNgpecAgBoVMmzTZTBkgtwoKmkP3c134LnOrphxhvIcJAWldUijGLxNfHxnGgNXbNz6hQZgnoTANxM/ACi4LFytTOkyXkAEAggKOBg7Ygp5D/w18Or2JP84cW6w2826kc6TvSTKVUgMzn4kdjW4jeRvGYMu3sR98/eDzRWVMRR19bk4cxgYxULTyQP9UuQ==",
+    "kind": "InternalMsgBody",
+    "documentation": "https://github.com/ton-blockchain/TEPs/blob/master/text/0911-post-quantum-backup-commitments.md",
+    "documentationTitle": "TEP-911 · Post-quantum backup commitments",
+    "tolk": "tep-911"
+  },
+  {
+    "id": "tep-911-bip39",
+    "group": "Usecase",
+    "title": "TEP-911 · BIP-39",
+    "schema": "addr_std$100 workchain_id:int8 address:bits256 = MsgAddressInt;\n\nml_dsa_44_sha512#01 public_key_hash:bits512\n  = MlDsa44Commitment;\nslh_dsa_sha2_192s_sha512#02 public_key_hash:bits512\n  = SlhDsaSha2_192sCommitment;\n\nreserve_key_record#02\n  network_global_id:int32\n  wallet:MsgAddressInt\n  ml_dsa:MlDsa44Commitment\n  slh_dsa:^SlhDsaSha2_192sCommitment\n  = ReserveKeyRecord;\n\nreserve_keys#5253564b record:ReserveKeyRecord\n  = InternalMsgBody;",
+    "boc": "te6cckEBAgEAsgAB11JTVksC////EYAI+V31DKoY6LCGv1ZUo1VI+XOQFTU54MVYiBphp0z45cAiGUMCrWLVYOrpGrgJkGAVtmIUtotB1dE9AmHzbWHqsPz+FENuBhou8VmyAK0D5njSL5y5IBpmSUyqP6cKr7JfsAEAggIZhXVBBaDt6znbmH0UVVyCe6a10Kb8YQ77gtR5G1VYKkAL27YpH3WsXa4VVQBZOq1ojqcgAZchKgFX9zPYyKYILi72wg==",
+    "kind": "InternalMsgBody",
+    "documentation": "https://github.com/ton-blockchain/TEPs/blob/master/text/0911-post-quantum-backup-commitments.md",
+    "documentationTitle": "TEP-911 · Post-quantum backup commitments",
+    "tolk": "tep-911"
+  },
+  {
     "id": "tlb-share",
     "group": "Usecase",
     "title": "TLB Share",

@@ -43,12 +43,35 @@ export function abiFormSchema(ctx: DynamicCtx, root: number): FormSchema {
                 break;
             }
             case 'union':
-                // Keep the `$` discriminator of each struct in the union
-                if (ty.variants.every((v) => ctx.symbols.tyByIdx(v.variant_ty_idx).kind === 'StructRef'))
-                    node.oneOf = ty.variants.map((v) => next(v.variant_ty_idx));
+                node.oneOf = ty.variants.map(({ variant_ty_idx: i }) => {
+                    const variant = ctx.symbols.tyByIdx(i);
+                    const child = next(i);
+                    const resolved = definitions[String(i)];
+                    if (variant.kind === 'StructRef' || resolved?.discriminator === '$') return child;
+                    if (variant.kind === 'nullLiteral') return { type: 'null', constructorLabel: 'null' };
+                    const label = resolved?.cellOf ? 'Cell' : renderTy(ctx.symbols, i);
+                    const properties: Record<string, FormSchema> = { $: { const: label } };
+                    if (variant.kind !== 'void') properties.value = child;
+                    return {
+                        type: 'object',
+                        discriminator: '$',
+                        constructorLabel: label,
+                        properties,
+                        required: Object.keys(properties),
+                    };
+                });
                 break;
             case 'nullable':
-                node.oneOf = [next(ty.inner_ty_idx), { type: 'null', constructorLabel: 'null' }];
+                node.oneOf = [
+                    { ...next(ty.inner_ty_idx), constructorLabel: 'some' },
+                    { type: 'null', constructorLabel: 'none' },
+                ];
+                break;
+            case 'cellOf':
+                node.cellOf = next(ty.inner_ty_idx);
+                break;
+            case 'bitsN':
+                node.sliceBits = ty.n;
                 break;
             case 'bool':
                 node.type = 'boolean';
@@ -57,18 +80,27 @@ export function abiFormSchema(ctx: DynamicCtx, root: number): FormSchema {
                 node.type = 'string';
                 node.description = 'SnakeString';
                 break;
-            case 'int':
             case 'intN':
-            case 'uintN':
+            case 'uintN': {
+                if (ty.n <= 32) {
+                    const signed = ty.kind === 'intN';
+                    node.type = 'integer';
+                    node.minimum = signed ? -(2 ** (ty.n - 1)) : 0;
+                    node.maximum = 2 ** (ty.n - Number(signed)) - 1;
+                    node.decimalString = true;
+                } else {
+                    node.type = 'string';
+                    node['x-tlb-type'] = 'bigint';
+                    node.bitWidth = ty.n;
+                }
+                break;
+            }
+            case 'int':
             case 'varintN':
             case 'varuintN':
             case 'coins':
                 node.type = 'string';
                 node.pattern = '^-?[0-9]+$';
-                if (ty.kind === 'uintN' && ty.n === 256) {
-                    node['x-tlb-type'] = 'bigint';
-                    node.bitWidth = ty.n;
-                }
                 break;
             case 'EnumRef':
                 Object.assign(node, { type: 'string', pattern: '^-?[0-9]+$' });
@@ -79,6 +111,13 @@ export function abiFormSchema(ctx: DynamicCtx, root: number): FormSchema {
                 break;
             case 'address':
                 node.type = 'string';
+                node.rawAddress = true;
+                break;
+            case 'addressOpt':
+                node.oneOf = [
+                    { type: 'string', title: 'address', rawAddress: true, constructorLabel: 'some' },
+                    { type: 'null', constructorLabel: 'none' },
+                ];
                 break;
         }
         return ref;

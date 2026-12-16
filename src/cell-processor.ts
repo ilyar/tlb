@@ -1,7 +1,8 @@
-import { beginCell, BitString, Cell, Dictionary, ExternalAddress } from '@ton/core';
+import { BitString, Cell, Dictionary, ExternalAddress } from '@ton/core';
 import { TLBRuntime, Result, unwrap, replacer, blockSchema } from '@ton-community/tlb-runtime';
 
 import { byteChainFields, mapByteChains } from './byte-chain';
+import { parseBits } from './bit-string';
 import { readBocRoots } from './boc';
 import { CellData, DataFormat, Focus } from './processor-types';
 import { DecodeChoice, decodeChoices, withArguments } from './decode-choices';
@@ -22,21 +23,7 @@ function readValue(_key: string, value: unknown): unknown {
     if (!value || typeof value !== 'object' || Object.keys(value).length !== 1) return value;
     if ('$cell' in value && typeof value.$cell === 'string') return Cell.fromBase64(value.$cell);
     if ('$bits' in value && typeof value.$bits === 'string') {
-        const hex = value.$bits;
-        if (!/^(?:[0-9a-f]+_?)?$/i.test(hex)) throw new Error('Invalid hexadecimal bit string');
-        const digits = hex.replace(/_$/, '');
-        let length = digits.length * 4;
-        let n = digits ? BigInt('0x' + digits) : 0n;
-        if (hex.endsWith('_')) {
-            if (!n || !(n & 15n)) throw new Error('Invalid bit string terminator');
-            while (!(n & 1n)) {
-                n >>= 1n;
-                length--;
-            }
-            n >>= 1n;
-            length--;
-        }
-        return beginCell().storeUint(n, length).endCell().bits;
+        return parseBits(value.$bits);
     }
     if ('$external' in value && Array.isArray(value.$external)) {
         const [bits, address] = value.$external;

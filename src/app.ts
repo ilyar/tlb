@@ -18,6 +18,7 @@ import counter from '../data/counter.tolk?raw';
 import mldsa44 from '../data/mldsa44.tolk?raw';
 import mldsa44Data from '../data/mldsa44-data.tolk?raw';
 import mldsa44Chain from '../data/mldsa44-chain.tolk?raw';
+import tep911 from '../data/tep-911.tolk?raw';
 import share from './share/tolk/share.tolk?raw';
 import { TolkDocument } from './tolk-compiler';
 import { withExportHeader } from './export-header';
@@ -42,6 +43,7 @@ const sources: Record<string, string> = {
     mldsa44,
     'mldsa44-data': mldsa44Data,
     'mldsa44-chain': mldsa44Chain,
+    'tep-911': tep911,
 };
 
 function pairedSource(schema: string) {
@@ -168,6 +170,7 @@ export class App {
         this.schemaReady = false;
         this.schemaUnsupported = false;
         if (!abi && !this.schemaField.value && this.tolkDocument) {
+            this.clearDataForm();
             try {
                 const processor = await this.tolkDocument.processor;
                 const schema = await processor.toTLB();
@@ -215,6 +218,7 @@ export class App {
         try {
             let processor: CellProcessor | AbiProcessor;
             if (abi) {
+                this.clearDataForm();
                 const json = isAbi(source);
                 status.textContent = json ? 'ABI JSON' : 'Compiling…';
                 if (this.tolkDocument?.source !== source) this.tolkDocument = new TolkDocument(source);
@@ -242,6 +246,11 @@ export class App {
         this.beginEdit();
         this.handleDataChange(value);
         this.inspector.update(this.bocField.value);
+    }
+
+    private clearDataForm() {
+        this.form.replaceChildren();
+        this.formState = undefined;
     }
 
     private refreshDataForm() {

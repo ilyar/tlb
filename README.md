@@ -18,6 +18,8 @@ Paste one `.tolk` file with its `@stdlib` imports or paste the ABI JSON for a pr
 
 [Tolk WASM](https://www.npmjs.com/package/@ton/tolk-js) compiles the source in your browser
 
+In Form, edit `bitsN` as hex and switch addresses between Friendly and Raw. Edit the fields of `Cell<T>` in place
+
 In JSON, keep the decimal strings for ABI integers, the `$` discriminators and any fields named `kind`
 
 ## Export types
@@ -39,6 +41,12 @@ The playground compiles the [Tolk contract](data/mldsa44.tolk) and checks serial
 Signature verification requires a TVM with [`MLDSA44_CHKSIGNU`](https://github.com/ton-blockchain/ton/pull/2671)
 
 [Compare four schemas](https://ilyar.github.io/tlb/tlbc/) and export C++ with [tlbc WASM](https://github.com/ilyar/tlb/pkgs/npm/tlbc)
+
+## TEP-911
+
+Open [Native TON](https://ilyar.github.io/tlb/#tep-911) or [BIP-39](https://ilyar.github.io/tlb/#tep-911-bip39) and compare the root hash in Fift with `body_hash` in [TEP-911](https://github.com/ton-blockchain/TEPs/blob/master/text/0911-post-quantum-backup-commitments.md#5-interoperability-vectors)
+
+The root stores the ML-DSA-44 public key hash and references a cell with the SLH-DSA-SHA2-192s public key hash
 
 ## Share
 
