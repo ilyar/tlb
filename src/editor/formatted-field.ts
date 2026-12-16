@@ -1,4 +1,4 @@
-import { Address, beginCell, Cell } from '@ton/core';
+import { Address, beginCell, BitReader, Cell } from '@ton/core';
 
 import { parseBits } from '../bit-string';
 import { byteChainCells } from '../byte-chain';
@@ -61,8 +61,7 @@ export function bitsField(name: string, width: number, value: string, slice: boo
         try {
             const bits = slice ? Cell.fromBase64(value).bits : parseBits(value);
             if (bits.length === width && width > 0) {
-                const cell = beginCell().storeBits(bits).endCell();
-                input.value = cell.beginParse().loadUintBig(width).toString(16).padStart(digits, '0').toUpperCase();
+                input.value = new BitReader(bits).loadUintBig(width).toString(16).padStart(digits, '0').toUpperCase();
             }
         } catch {
             // Keep the draft editable after switching back from JSON

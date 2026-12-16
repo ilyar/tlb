@@ -9,7 +9,7 @@ import {
 } from '@ton/tolk-abi-to-typescript';
 import type { Result } from '@ton-community/tlb-runtime';
 
-import { DataFormat, type CellData, type DecodeChoice } from './processor-types';
+import type { CellData, DecodeChoice } from './processor-types';
 import { abiByteChains, decodeAbiChains, encodeAbiChain } from './abi-byte-chain';
 import { readBocRoots } from './boc';
 import { abiFormSchema } from './editor/abi-form-schema';
@@ -22,8 +22,7 @@ function object(value: unknown): Record<string, unknown> {
     return value as Record<string, unknown>;
 }
 
-// Convert addresses before JSON.stringify calls Address.toJSON
-function jsonValue(value: unknown): unknown {
+function jsonValue(_key: string, value: unknown): unknown {
     if (value === undefined) return null;
     if (typeof value === 'bigint') return value.toString();
     if (value instanceof Address) return value.toRawString();
@@ -31,23 +30,18 @@ function jsonValue(value: unknown): unknown {
     if (value instanceof Cell) return { $cell: value.toBoc().toString('base64') };
     if (value instanceof Slice) return { $slice: value.asCell().toBoc().toString('base64') };
     if (value instanceof Builder) return { $builder: value.endCell().toBoc().toString('base64') };
-    if (value instanceof Dictionary) return { $dict: Array.from(value, ([k, v]) => [jsonValue(k), jsonValue(v)]) };
-    if (Array.isArray(value)) return value.map(jsonValue);
-    if (value && typeof value === 'object')
-        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, jsonValue(v)]));
+    if (value instanceof Dictionary) return { $dict: Array.from(value) };
     return value;
 }
 
 export class AbiProcessor {
     readonly ctx: DynamicCtx;
     readonly abi: ContractABI;
-    readonly compiled: Result<DynamicCtx>;
     choices: DecodeChoice<unknown>[] = [];
     defaultChoice = -1;
     private selectedType?: number;
     private boc = '';
     private data = '{}';
-    private cell?: Cell;
     readonly roots: number[];
 
     constructor(readonly source: string) {
@@ -73,11 +67,10 @@ export class AbiProcessor {
         if (!this.roots.length) throw new Error('ABI has no message or storage types to decode');
         for (const index of this.roots) this.ctx.symbols.tyByIdx(index);
         this.selectedType = this.roots.length === 1 ? this.roots[0] : undefined;
-        this.compiled = { success: true, value: this.ctx };
     }
 
     get state(): CellData {
-        return { schema: this.source, boc: this.boc, data: this.data, bocFormat: DataFormat.base64 };
+        return { schema: this.source, boc: this.boc, data: this.data };
     }
 
     private result(action: () => void): Result<CellData> {
@@ -93,7 +86,6 @@ export class AbiProcessor {
         this.boc = boc;
         this.choices = [];
         this.defaultChoice = -1;
-        this.cell = undefined;
         return this.result(() => {
             if (!boc.trim()) {
                 this.data = '{}';
@@ -107,11 +99,11 @@ export class AbiProcessor {
             }
             const cells = readBocRoots(boc);
             if (cells.length !== 1) throw new Error('Decoding requires a single root cell');
-            this.cell = cells[0];
+            const cell = cells[0];
             const errors: string[] = [];
             for (const index of this.roots) {
                 try {
-                    const slice = this.cell.beginParse();
+                    const slice = cell.beginParse();
                     const value: unknown = unpackFromSliceDynamic(this.ctx, index, slice);
                     slice.endParse();
                     const chains = abiByteChains(this.ctx, index);
@@ -119,7 +111,7 @@ export class AbiProcessor {
                         // Repack the root to detect trailing data in referenced chunks
                         const builder = beginCell();
                         packToBuilderDynamic(this.ctx, index, value, builder);
-                        if (!builder.endCell().equals(this.cell)) throw new Error('Unexpected data in a byte chain');
+                        if (!builder.endCell().equals(cell)) throw new Error('Unexpected data in a byte chain');
                     }
                     this.choices.push({
                         root: String(index),
@@ -138,7 +130,7 @@ export class AbiProcessor {
             );
             const choice = this.choices[this.defaultChoice];
             this.selectedType = Number(choice.root);
-            this.data = JSON.stringify(jsonValue(choice.value), null, 2);
+            this.data = JSON.stringify(choice.value, jsonValue, 2);
         });
     }
 
@@ -148,7 +140,7 @@ export class AbiProcessor {
             if (!choice) throw new Error('Select a matching ABI type');
             this.defaultChoice = index;
             this.selectedType = Number(choice.root);
-            if (Object.hasOwn(choice, 'value')) this.data = JSON.stringify(jsonValue(choice.value), null, 2);
+            if (Object.hasOwn(choice, 'value')) this.data = JSON.stringify(choice.value, jsonValue, 2);
         });
     }
 
@@ -268,8 +260,7 @@ export class AbiProcessor {
             const builder = beginCell();
             const value = this.hydrate(this.selectedType, parsed, { remaining: 10000 });
             packToBuilderDynamic(this.ctx, this.selectedType, value, builder);
-            this.cell = builder.endCell();
-            const decoded = this.updateBoc(this.cell.toBoc().toString('base64'));
+            const decoded = this.updateBoc(builder.endCell().toBoc().toString('base64'));
             this.data = data;
             if (!decoded.success) throw decoded.error;
         });

@@ -2,7 +2,7 @@ import { beginCell } from '@ton/core';
 import { TypedCell, Failure, Success } from '@ton-community/tlb-runtime';
 
 import { defaultBoc, defaultSchema, CellProcessor } from './cell-processor';
-import { CellData, Focus } from './processor-types';
+import type { CellData } from './processor-types';
 
 interface TestSample {
     schema: string;
@@ -14,7 +14,8 @@ describe('CellProcessor', () => {
     let proc: CellProcessor;
 
     beforeEach(() => {
-        proc = CellProcessor.default;
+        proc = new CellProcessor(defaultSchema);
+        proc.updateBoc(defaultBoc);
     });
 
     it('should initialize with default values', () => {
@@ -26,8 +27,22 @@ describe('CellProcessor', () => {
         });
     });
 
+    it.each([
+        ['a$_ x:uint8 = A 5;', 'A 5', [5]],
+        ['a$_ n:uint8 = A ~n;', 'A', []],
+        ['a$_ x:uint8 = A ~0;', 'A', []],
+        ['a$_ x:uint8 = A 3 ~0;', 'A 3', [3]],
+        ['a$_ n:uint8 = A ~(n + 1);', 'A', []],
+        ['a$_ {n:#} data:(bits n) = A ((n+2)*3);', 'A ((n + 2) * 3)', ['((n + 2) * 3)']],
+    ] as const)('uses compiled input parameters for %s', (schema, label, args) => {
+        const processor = new CellProcessor(schema);
+        const cell = beginCell().storeUint(42, 8).endCell();
+        expect(processor.updateBoc(cell.toBoc().toString('base64')).success).toBe(true);
+        expect(processor.choices).toMatchObject([{ label, args }]);
+    });
+
     it('decodes a parameterized root and re-encodes edited raw bits', () => {
-        const proc = CellProcessor.from('_ {n:#} v:(bits n) = Bits n; _ x:uint32 = Other;');
+        const proc = new CellProcessor('_ {n:#} v:(bits n) = Bits n; _ x:uint32 = Other;');
         const encoded = proc.updateData('{"kind":"Bits","n":3,"v":{"$bits":"B_"}}');
         expect(encoded.success).toBe(true);
         const decoded = proc.updateBoc((encoded as Success<CellData>).value.boc);
@@ -39,41 +54,28 @@ describe('CellProcessor', () => {
     });
 
     it('rejects partial matches inside references', () => {
-        const proc = CellProcessor.from(
-            '_ a:uint16 = Short; _ b:uint32 = Full; _ x:^Short = Wrong; _ y:^Full = Right;',
-        );
+        const proc = new CellProcessor('_ a:uint16 = Short; _ b:uint32 = Full; _ x:^Short = Wrong; _ y:^Full = Right;');
         const encoded = proc.updateData('{"kind":"Right","y":{"kind":"Full","b":42}}');
         const decoded = proc.updateBoc((encoded as Success<CellData>).value.boc);
         expect(JSON.parse((decoded as Success<CellData>).value.data).kind).toBe('Right');
     });
 
     it('rejects a match that leaves trailing bits in the cell', () => {
-        expect(proc.updateSchema('_ x:# = Foo;', Focus.boc).success).toBe(false);
+        expect(new CellProcessor('_ x:# = Foo;').updateBoc(defaultBoc).success).toBe(false);
     });
 
-    it('should update schema successfully with focus on Data', () => {
-        const newSchema = '_ x:# = Foo;';
-        const actual = proc.updateSchema(newSchema, Focus.data);
-        expect(actual.success).toBe(false);
+    it('rejects Data from an incompatible schema', () => {
+        expect(new CellProcessor('_ x:# = Foo;').updateData(proc.state.data).success).toBe(false);
     });
 
-    it('should return same state if schema is unchanged', () => {
-        const currentState = proc.state;
-        const actual = proc.updateSchema(defaultSchema);
-        expect(actual.success).toBe(true);
-        expect((actual as Success<CellData>).value).toEqual(currentState);
+    it.each(['', '   '])('rejects an empty schema %p', (schema) => {
+        expect(() => new CellProcessor(schema)).toThrow('Schema cannot be empty');
     });
 
-    it('should return error for empty schema', () => {
-        const actual = proc.updateSchema('');
-        expect(actual.success).toBe(false);
-        expect((actual as Failure).error.message).toBe('Schema cannot be empty');
-    });
-
-    it('should return error for whitespace-only schema', () => {
-        const actual = proc.updateSchema('   ');
-        expect(actual.success).toBe(false);
-        expect((actual as Failure).error.message).toBe('Schema cannot be empty');
+    it('reproduces the same state when reopening the schema', () => {
+        const reopened = new CellProcessor(defaultSchema);
+        reopened.updateBoc(defaultBoc);
+        expect(reopened.state).toEqual(proc.state);
     });
 
     it('should update boc successfully with valid data', () => {
@@ -145,10 +147,8 @@ describe('CellProcessor', () => {
         expect((actual as Failure).error.message).toContain('Encode');
     });
 
-    it('should handle runtime errors in updateSchema', () => {
-        const invalidSchema = '#';
-        const actual = proc.updateSchema(invalidSchema);
-        expect(actual.success).toBe(false);
+    it('rejects invalid TLB', () => {
+        expect(() => new CellProcessor('#')).toThrow();
     });
 
     it.each([
@@ -212,7 +212,7 @@ burn#595f07bc
             },
         },
     ])('expect case %s', (sample: TestSample) => {
-        const proc = CellProcessor.from(sample.schema);
+        const proc = new CellProcessor(sample.schema);
         let actual = proc.updateData(JSON.stringify(sample.decode.data));
         expect(actual.success).toBe(true);
         expect((actual as Success<CellData>).value.boc).toEqual(sample.decode.boc);

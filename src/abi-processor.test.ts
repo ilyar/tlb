@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { Address, beginCell, Cell } from '@ton/core';
+import { Address, beginCell, Cell, Dictionary } from '@ton/core';
 
 import { AbiProcessor } from './abi-processor';
 import aliasAddress from './fixtures/alias-address.abi.json';
@@ -70,6 +70,16 @@ test('bounds failed union hydration and resets the work limit for the next edit'
     }
     expect(processor.updateData(input).success).toBe(true);
     expect(processor.state.boc).toBe(before);
+});
+
+test('round-trips uint64 dictionary keys and values through JSON', () => {
+    const abi = counter();
+    abi.unique_types[13] = { kind: 'mapKV', key_ty_idx: 11, value_ty_idx: 11 };
+    const processor = new AbiProcessor(JSON.stringify(abi));
+    const dict = Dictionary.empty(Dictionary.Keys.BigUint(64), Dictionary.Values.BigUint(64));
+    dict.set(9007199254740993n, 18446744073709551615n);
+    const data = roundtrip(processor, beginCell().storeDict(dict).endCell());
+    expect(data.value).toEqual({ $dict: [['9007199254740993', '18446744073709551615']] });
 });
 
 test('preserves uint64 decimal strings, the $ discriminator and a physical kind field', async () => {
@@ -171,7 +181,7 @@ test.each(['mldsa44', 'mldsa44-chain'])('edits %s as hex without changing the ch
     const changed = { ...data, signature: '00' + data.signature.slice(2) };
     expect(processor.updateData(JSON.stringify(changed)).success).toBe(true);
     expect(roundtrip(processor, Cell.fromBase64(processor.state.boc))).toEqual(changed);
-    const long = beginCell().storeSlice(cell.refs[0].beginParse()).storeBit(1).endCell();
+    const long = cell.refs[0].asBuilder().storeBit(1).endCell();
     const bad = beginCell().storeBits(cell.bits).storeRef(long).storeRef(cell.refs[1]).endCell();
     expect(processor.updateBoc(bad.toBoc().toString('base64')).success).toBe(false);
 });

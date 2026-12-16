@@ -1,10 +1,10 @@
 import { BitString, Cell, Dictionary, ExternalAddress } from '@ton/core';
-import { TLBRuntime, Result, unwrap, replacer, blockSchema } from '@ton-community/tlb-runtime';
+import { Result, runtimeBy, replacer, blockSchema } from '@ton-community/tlb-runtime';
 
 import { byteChainFields, mapByteChains } from './byte-chain';
 import { parseBits } from './bit-string';
 import { readBocRoots } from './boc';
-import { CellData, DataFormat, Focus } from './processor-types';
+import type { CellData } from './processor-types';
 import { DecodeChoice, decodeChoices, withArguments } from './decode-choices';
 
 export const defaultSchema = 'message#_ len:(## 7) { len <= 127 } text:(bits (len * 8)) = Message;';
@@ -15,7 +15,7 @@ function displayValue(key: string, value: unknown): unknown {
     if (value instanceof Cell) return { $cell: value.toBoc().toString('base64') };
     if (value instanceof BitString) return { $bits: value.toString() };
     if (value instanceof ExternalAddress) return { $external: [value.bits, value.value.toString()] };
-    if (value instanceof Dictionary) return Object.fromEntries(Array.from(value, ([k, v]) => [String(k), v]));
+    if (value instanceof Dictionary) return Object.fromEntries(value);
     return replacer(key, value);
 }
 
@@ -33,69 +33,22 @@ function readValue(_key: string, value: unknown): unknown {
 }
 
 export class CellProcessor {
-    private bocFormat: DataFormat = DataFormat.base64;
     private boc: string = '';
     choices: DecodeChoice[] = [];
     defaultChoice = -1;
     private cell?: Cell;
     private data: string = '{}';
-    private runtime: TLBRuntime = unwrap(TLBRuntime.compile(''));
+    readonly runtime;
+    private readonly byteChains;
 
-    private byteChains = new Map<string, Map<string, number>>();
-
-    compiled: Result<TLBRuntime> = { success: true, value: this.runtime };
-
-    constructor(schema: string, boc?: string, data?: string) {
-        this.updateSchema(schema);
-        if (boc) {
-            this.updateBoc(boc);
-        } else if (data) {
-            this.updateData(data);
-        }
+    constructor(schema: string) {
+        if (!schema.trim()) throw new Error('Schema cannot be empty');
+        this.runtime = runtimeBy(schema.replace('block.tlb', blockSchema));
+        this.byteChains = byteChainFields(this.runtime);
     }
 
     get state(): CellData {
-        return {
-            bocFormat: this.bocFormat,
-            schema: this.runtime.schema,
-            boc: this.boc,
-            data: this.data,
-        };
-    }
-
-    static get default(): CellProcessor {
-        return new CellProcessor(defaultSchema, defaultBoc);
-    }
-
-    static from(schema: string): CellProcessor {
-        const proc = new CellProcessor(schema);
-        proc.updateSchema(schema);
-        return proc;
-    }
-
-    public updateSchema(newSchema: string, focus: Focus = Focus.boc): Result<CellData> {
-        this.choices = [];
-        this.defaultChoice = -1;
-        if (!newSchema || newSchema.trim() === '') {
-            this.compiled = { success: false, error: new Error('Schema cannot be empty') };
-            return this.compiled;
-        }
-
-        if (!newSchema.trimStart().startsWith('{')) newSchema = newSchema.replace('block.tlb', blockSchema);
-
-        const result = this.runtime.changeSchema(newSchema);
-        this.compiled = result;
-        if (!result.success) {
-            return result;
-        }
-        this.runtime = result.value;
-        this.byteChains = byteChainFields(this.runtime);
-
-        if (focus === Focus.boc) {
-            return this.updateBoc(this.boc);
-        }
-
-        return this.updateData(this.data);
+        return { schema: this.runtime.schema, boc: this.boc, data: this.data };
     }
 
     public selectChoice(index: number, args: number[] = []): Result<CellData> {
@@ -130,10 +83,7 @@ export class CellProcessor {
         if (!newBoc || newBoc.trim() === '') {
             this.boc = '';
             this.data = '{}';
-            return {
-                success: true,
-                value: this.state,
-            };
+            return { success: true, value: this.state };
         }
 
         this.boc = newBoc;
@@ -153,10 +103,7 @@ export class CellProcessor {
                 error: new Error(`Parse ${error instanceof Error ? error.message : 'unknown error'}`),
             };
         }
-        return {
-            success: true,
-            value: this.state,
-        };
+        return { success: true, value: this.state };
     }
 
     private parseData(text: string) {
@@ -171,24 +118,13 @@ export class CellProcessor {
             const data = this.parseData(this.data);
             if (!data || typeof data.kind !== 'string' || !data.kind)
                 throw new Error('Data must include a kind from the schema');
-            const encoded = this.runtime.encodeCell(data).toBoc();
-            switch (this.bocFormat) {
-                case DataFormat.hex:
-                    this.boc = encoded.toString('hex');
-                    break;
-                case DataFormat.base64:
-                default:
-                    this.boc = encoded.toString('base64');
-            }
+            this.boc = this.runtime.encodeCell(data).toBoc().toString('base64');
         } catch (error) {
             return {
                 success: false,
                 error: new Error(`Encode ${error instanceof Error ? error.message : 'unknown error'}`),
             };
         }
-        return {
-            success: true,
-            value: this.state,
-        };
+        return { success: true, value: this.state };
     }
 }

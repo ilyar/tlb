@@ -81,7 +81,7 @@ describe('documentation samples', () => {
     it.each(samples)('$title decodes and encodes its prepared cell', (sample) => {
         const processor =
             typeof sample.schema === 'string'
-                ? CellProcessor.from(sample.schema)
+                ? new CellProcessor(sample.schema)
                 : new AbiProcessor(JSON.stringify(sample.schema));
         const result = processor.updateBoc(sample.boc);
         if (!result.success) throw result.error;

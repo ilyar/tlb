@@ -1,6 +1,6 @@
-import { BitString } from '@ton/core';
+import { BitReader, BitString } from '@ton/core';
 import type { TLBRuntime } from '@ton-community/tlb-runtime';
-import { resolveTypeGraph } from '@ton-community/tlb-runtime/dist/type-graph';
+import { resolveTypeGraph, type ResolvedTypeGraph } from '@ton-community/tlb-runtime/dist/type-graph';
 
 const chunkSize = 127;
 
@@ -18,7 +18,7 @@ export function decodeByteChain(chain: Chain, format = 'hex'): string | Uint8Arr
     const chunks: Buffer[] = [];
     for (;;) {
         const { data } = chain;
-        chunks.push(typeof data === 'string' ? Buffer.from(data) : Buffer.from(data.toString(), 'hex'));
+        chunks.push(typeof data === 'string' ? Buffer.from(data) : new BitReader(data).loadBuffer(data.length / 8));
         if (chain.kind === 'ByteChain_last') break;
         chain = chain.next;
     }
@@ -41,7 +41,7 @@ export function encodeByteChain(value: string | Uint8Array): Chain {
 }
 
 // Match the layout because other schemas can reuse the ByteChain name
-export function byteChainFields<T>(runtime: TLBRuntime<T>) {
+export function byteChainFields<T>(runtime: TLBRuntime<T>, graph?: ResolvedTypeGraph) {
     const fields = new Map<string, Map<string, number>>();
     const types = runtime.getTypes();
     const declarations = types.get('ByteChain')?.constructors.map((c) => c.declaration.replace(/\s/g, ''));
@@ -54,7 +54,7 @@ export function byteChainFields<T>(runtime: TLBRuntime<T>) {
         declarations.includes('last$_{n:#}{n<=127}data:(bits(n*8))=ByteChainn;') &&
         declarations.includes('more$_{n:#}{n>0}data:bits1016next:^(ByteChainn)=ByteChain(n+127);');
     if (!counted && !legacy) return fields;
-    const graph = resolveTypeGraph(types, runtime.lastTypeName, {}, runtime.config.autoText);
+    graph ??= resolveTypeGraph(types, runtime.lastTypeName, {}, runtime.config.autoText);
     for (const type of graph.types.values()) {
         for (const variant of type.variants) {
             if (!variant.kind) continue;

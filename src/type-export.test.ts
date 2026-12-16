@@ -68,7 +68,8 @@ describe.each(['SnakeString', '^SnakeString'])('%s Comment', (field) => {
         const ref = field.startsWith('^');
         const tag = beginCell().storeUint(0, 32);
         const wire = (ref ? tag.storeStringRefTail(text) : tag.storeStringTail(text)).endCell();
-        const proc = new CellProcessor(schema, wire.toBoc().toString('base64'));
+        const proc = new CellProcessor(schema);
+        expect(proc.updateBoc(wire.toBoc().toString('base64')).success).toBe(true);
         const data = JSON.parse(proc.state.data);
         expect(data).toEqual({ kind: 'Comment', text });
         expect(runtime.encodeCell(data).hash()).toEqual(wire.hash());

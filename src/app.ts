@@ -8,7 +8,7 @@ import { renderDataForm } from './editor/data-form';
 import { tlbFormSchema } from './editor/form-schema';
 import catalog from '../data/samples.json';
 import { CellProcessor, defaultBoc, defaultSchema } from './cell-processor';
-import { Focus, type CellData } from './processor-types';
+import type { CellData } from './processor-types';
 import { CodeEditor } from './editor/code-editor';
 import { setupColumnDividers } from './column-dividers';
 import { bindCopy, resetCopied, setupCopyButtons, showCopied } from './copy-button';
@@ -133,7 +133,7 @@ function tabs(id: string, names: string[], selected: string, select: (name: stri
 export class App {
     private readonly samplePicker = document.querySelector<HTMLSelectElement>('#docs-sample')!;
     private readonly sampleSource = document.querySelector<HTMLAnchorElement>('#sample-source')!;
-    private processor: CellProcessor | AbiProcessor;
+    private processor?: CellProcessor | AbiProcessor;
     private schemaRevision = 0;
     private readonly schemaField = new CodeEditor('schema', (value) => {
         this.beginEdit();
@@ -167,7 +167,7 @@ export class App {
         if (!changed) return;
 
         const revision = ++this.schemaRevision;
-        this.schemaReady = false;
+        this.processor = undefined;
         this.schemaUnsupported = false;
         if (!abi && !this.schemaField.value && this.tolkDocument) {
             this.clearDataForm();
@@ -206,7 +206,7 @@ export class App {
     private async loadSchema(source: string, abi: boolean): Promise<boolean> {
         const revision = ++this.schemaRevision;
         this.refreshTlbcReport();
-        this.schemaReady = false;
+        this.processor = undefined;
         this.schemaUnsupported = false;
         const status = document.getElementById('tolk-status')!;
         status.textContent = '';
@@ -227,8 +227,6 @@ export class App {
                 status.textContent = json ? 'ABI JSON' : '';
             } else processor = new CellProcessor(source);
             this.processor = processor;
-            if (!processor.compiled.success) throw processor.compiled.error;
-            this.schemaReady = true;
             return true;
         } catch (error) {
             if (revision === this.schemaRevision) {
@@ -240,7 +238,7 @@ export class App {
     }
     private readonly dataField = new CodeEditor('data', (value) => this.editData(value));
     private readonly form = document.getElementById('data-form')!;
-    private formState?: { runtime?: object; options: string; text: string };
+    private formState?: { processor?: object; options: string; text: string };
 
     private editData(value: string) {
         this.beginEdit();
@@ -255,14 +253,17 @@ export class App {
 
     private refreshDataForm() {
         if (this.form.hidden) return;
-        const compiled = this.processor.compiled;
-        const runtime = this.schemaReady && compiled.success ? compiled.value : undefined;
+        const processor = this.processor;
         const options = JSON.stringify(this.typeOptions);
         const text = this.dataField.value;
-        if (this.formState?.runtime === runtime && this.formState?.options === options && this.formState.text === text)
+        if (
+            this.formState?.processor === processor &&
+            this.formState?.options === options &&
+            this.formState.text === text
+        )
             return;
-        this.formState = { runtime, options, text };
-        if (!runtime) {
+        this.formState = { processor, options, text };
+        if (!processor) {
             this.form.textContent = this.schemaUnsupported
                 ? 'Not supported in this format'
                 : 'Enter a valid schema to edit the form';
@@ -270,11 +271,9 @@ export class App {
         }
         try {
             const schema =
-                this.processor instanceof CellProcessor
-                    ? this.processor.compiled.success
-                        ? tlbFormSchema(this.processor.compiled.value, this.typeOptions)
-                        : {}
-                    : this.processor.formSchema();
+                processor instanceof CellProcessor
+                    ? tlbFormSchema(processor.runtime, this.typeOptions)
+                    : processor.formSchema();
             renderDataForm(this.form, schema, text, (value) => {
                 this.formState!.text = value;
                 this.dataField.value = value;
@@ -286,8 +285,7 @@ export class App {
     }
     private readonly bocField = document.querySelector<HTMLTextAreaElement>('#boc')!;
     private readonly inspector = new CellInspector();
-    private focus = Focus.boc;
-    private schemaReady = true;
+    private focus: 'boc' | 'data' = 'boc';
     private schemaUnsupported = false;
     private fragmentRevision = 0;
     private readonly rootSelect = document.querySelector<HTMLSelectElement>('#root-type')!;
@@ -363,12 +361,12 @@ export class App {
                 this.copyTypes.disabled = false;
                 return;
             }
-            if (!this.schemaReady && this.schemaUnsupported) {
+            if (!this.processor && this.schemaUnsupported) {
                 this.typeError.classList.replace('field-error', 'field-notice');
                 this.typeError.textContent = 'Not supported in this format';
                 return;
             }
-            if (!this.schemaReady) throw new Error('Enter a valid schema to export types');
+            if (!this.processor) throw new Error('Enter a valid schema to export types');
             const processor = this.processor;
             if (!(processor instanceof CellProcessor) && this.typeFormat.value === 'typescript') {
                 const { highlightExport } = await import('./editor/export-highlight');
@@ -416,22 +414,18 @@ export class App {
                 worker.postMessage({ schema });
                 return;
             }
-            const compiled =
-                processor instanceof CellProcessor
-                    ? processor.compiled
-                    : { success: true as const, value: runtimeBy<unknown>(schema) };
-            if (!compiled.success) throw compiled.error;
+            const runtime = processor instanceof CellProcessor ? processor.runtime : runtimeBy(schema);
             const [{ exportTypes, exportTypeScriptFiles }, { highlightExport }] = await Promise.all([
                 import('./type-export'),
                 import('./editor/export-highlight'),
             ]);
             if (revision !== this.typeRevision) return;
             const options = {
-                rootType: compiled.value.lastTypeName,
+                rootType: runtime.lastTypeName,
                 ...(processor instanceof CellProcessor ? this.typeOptions : {}),
             };
             if (format === 'typescript') {
-                const files = exportTypeScriptFiles(compiled.value, options);
+                const files = exportTypeScriptFiles(runtime, options);
                 const names = Object.keys(files) as (keyof typeof files)[];
                 const show = (name: string) => {
                     const source = withExportHeader(
@@ -446,7 +440,7 @@ export class App {
                 show(names[0]);
                 return;
             }
-            const source = withExportHeader(exportTypes(compiled.value, format, options), format);
+            const source = withExportHeader(exportTypes(runtime, format, options), format);
             this.typeOutput.innerHTML = highlightExport(source, format);
             this.copyTypes.disabled = false;
         } catch (error) {
@@ -460,7 +454,6 @@ export class App {
     }
 
     constructor() {
-        this.processor = new CellProcessor('');
         setupColumnDividers();
         this.setupSamplePicker();
         this.setupEventListeners();
@@ -533,7 +526,7 @@ export class App {
         const boc = shared ? (isData ? '' : content) : (sample?.boc ?? defaultBoc);
         this.samplePicker.value = sample ? String(index) : '';
         this.typeOptions = {};
-        this.focus = Focus.boc;
+        this.focus = 'boc';
         const abi = shared ? shared.schema.kind !== 'Schema_tlb' : sample?.format === 'tolk' || isAbi(schema);
         this.schemaField.value = abi ? '' : schema;
         this.tolkField.value = abi ? schema : '';
@@ -550,9 +543,9 @@ export class App {
             if (ready) this.applyCurrentInput();
             return;
         }
-        if (ready) {
+        if (this.processor) {
             const decoded = this.processor.updateBoc(boc);
-            this.handleResult(decoded, 'data');
+            this.handleResult(decoded);
             if (!decoded.success) this.dataField.value = '';
         } else this.dataField.value = '';
         this.bocField.value = boc;
@@ -562,24 +555,20 @@ export class App {
             this.handleDataChange(content);
             this.inspector.update(this.bocField.value);
         }
-        const choice = this.processor.choices.findIndex(
+        const choice = this.processor?.choices.findIndex(
             (entry) =>
                 entry.value &&
                 typeof entry.value === 'object' &&
                 ('kind' in entry.value ? entry.value.kind : '$' in entry.value ? entry.value.$ : undefined) ===
                     sample?.kind,
         );
-        if (choice >= 0) {
+        if (choice !== undefined && choice >= 0) {
             this.rootSelect.value = String(choice);
             this.showChoice();
         }
         if (isData) {
             this.dataField.value = content;
-            if (
-                !this.processor.compiled.success ||
-                document.getElementById('data-error')!.textContent ||
-                !content.trim()
-            )
+            if (!this.processor || document.getElementById('data-error')!.textContent || !content.trim())
                 document.getElementById('data-tabs-1')!.click();
         }
     }
@@ -603,8 +592,8 @@ export class App {
                 data: this.schemaTab === 'Tolk' ? this.tolkField.value : this.schemaField.value,
             },
             payload:
-                (this.focus === Focus.data || !!this.dataField.value.trim()) &&
-                (!this.schemaReady || !this.bocField.value.trim())
+                (this.focus === 'data' || !!this.dataField.value.trim()) &&
+                (!this.processor || !this.bocField.value.trim())
                     ? { kind: 'Payload_data', value: { kind: 'Data', data: this.dataField.value } }
                     : bocPayload(this.bocField.value),
         }).then((encoded) => {
@@ -722,8 +711,8 @@ export class App {
     }
 
     private refreshRootInput() {
-        const choices = this.schemaReady ? this.processor.choices : [];
-        const current = choices[this.processor.defaultChoice];
+        const { choices = [], defaultChoice = -1 } = this.processor ?? {};
+        const current = choices[defaultChoice];
         if (choices.length) this.typeOptions = current ? { rootType: current.root, args: current.resolvedArgs } : {};
         void this.refreshTypes();
         const group = this.rootSelect.parentElement!;
@@ -734,14 +723,16 @@ export class App {
         if (!current) this.rootSelect.add(new Option('Automatic', ''));
         for (const [i, choice] of choices.entries()) this.rootSelect.add(new Option(choice.label, String(i)));
         if (current) {
-            this.rootSelect.value = String(this.processor.defaultChoice);
+            this.rootSelect.value = String(defaultChoice);
             if (!Object.hasOwn(current, 'value')) this.showChoice();
         }
     }
 
     private showChoice() {
+        const processor = this.processor;
+        if (!processor) return;
         const index = this.rootSelect.value === '' ? -1 : Number(this.rootSelect.value);
-        const choice = this.processor.choices[index];
+        const choice = processor.choices[index];
         this.argumentsBox.replaceChildren();
         this.argumentsBox.hidden = true;
         this.dataField.value = '';
@@ -749,8 +740,8 @@ export class App {
         this.typeOptions = choice ? { rootType: choice.root, args: choice.resolvedArgs } : {};
         void this.refreshTypes();
         if (!choice) return;
-        if (!(this.processor instanceof CellProcessor) || Object.hasOwn(choice, 'value')) {
-            this.handleResult(this.processor.selectChoice(index), 'data');
+        if (!(processor instanceof CellProcessor) || Object.hasOwn(choice, 'value')) {
+            this.handleResult(processor.selectChoice(index));
             return;
         }
         const inputs = new Map<number, HTMLInputElement>();
@@ -776,7 +767,7 @@ export class App {
                 );
                 this.typeOptions = { rootType: choice.root, args };
                 void this.refreshTypes();
-                this.handleResult(this.processor.selectChoice(index, args), 'data');
+                this.handleResult(processor.selectChoice(index, args));
             });
         }
         this.argumentsBox.hidden = false;
@@ -805,27 +796,27 @@ export class App {
     }
 
     private applyCurrentInput() {
-        if (this.focus === Focus.data) this.handleDataChange(this.dataField.value);
+        if (this.focus === 'data') this.handleDataChange(this.dataField.value);
         else this.handleBocChange(this.bocField.value);
         this.inspector.update(this.bocField.value);
     }
 
     private handleBocChange(newBoc: string) {
-        this.focus = Focus.boc;
-        if (!this.schemaReady) {
+        this.focus = 'boc';
+        if (!this.processor) {
             if (!this.schemaUnsupported) this.dataField.value = '';
             return;
         }
         const result = this.processor.updateBoc(newBoc);
         if (!result.success) this.dataField.value = '';
         this.hideFieldError('boc');
-        this.handleResult(result, 'data');
+        this.handleResult(result);
         this.refreshRootInput();
     }
 
     private handleDataChange(newData: string) {
-        this.focus = Focus.data;
-        if (!this.schemaReady) {
+        this.focus = 'data';
+        if (!this.processor) {
             if (!this.schemaUnsupported) this.bocField.value = '';
             return;
         }
@@ -842,13 +833,13 @@ export class App {
         }
     }
 
-    private handleResult(result: Result<CellData>, field: string) {
+    private handleResult(result: Result<CellData>) {
         if (result.success) {
-            this.hideFieldError(field);
+            this.hideFieldError('data');
             this.bocField.value = result.value.boc;
             this.dataField.value = result.value.data;
         } else {
-            this.showFieldError(result.error.message, field);
+            this.showFieldError(result.error.message, 'data');
         }
     }
 

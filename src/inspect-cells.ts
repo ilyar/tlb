@@ -5,7 +5,6 @@ function count(n: number, word: string) {
 }
 
 export function inspectCells(roots: Cell[]) {
-    const rootHashes = new Set(roots.map((cell) => cell.hash().toString('hex')));
     const indices = new Map<string, number>();
     const cells: Cell[] = [];
     function index(cell: Cell) {
@@ -19,11 +18,12 @@ export function inspectCells(roots: Cell[]) {
     }
 
     const rootIds = roots.map(index);
+    const rootSet = new Set(rootIds);
     const rows = [];
     for (const [id, cell] of cells.entries()) {
         const hash = cell.hash().toString('hex');
         const refs = cell.refs.map(index);
-        const label = '#' + id + (rootHashes.has(hash) ? ' · Root' : '');
+        const label = '#' + id + (rootSet.has(id) ? ' · Root' : '');
         const levels = [];
         for (let level = 0; level <= cell.level(); level++) {
             if (cell.mask.isSignificant(level))

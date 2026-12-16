@@ -1,35 +1,43 @@
 import { Cell } from '@ton/core';
-import { Result, TLBConstructor, TLBRuntime, TypedCell } from '@ton-community/tlb-runtime';
+import { Result, TLBConstructor, TLBMathExpr, TLBRuntime, TypedCell } from '@ton-community/tlb-runtime';
+import { ast, NegateExpr } from 'tlb-parser-v2';
 
 import type { DecodeChoice as Choice } from './processor-types';
 
 export type DecodeChoice = Choice<TypedCell>;
 
-// Keep expressions such as (n + 2) together. Leading ~ marks an output parameter.
-function inputArgs(c: TLBConstructor): (string | number)[] {
-    const result = c.declaration
-        .slice(c.declaration.lastIndexOf('=') + 1)
-        .trim()
-        .replace(/;$/, '');
-    let depth = 0;
-    let token = '';
-    const tokens: string[] = [];
-    for (const ch of result + ' ') {
-        if (ch === '(') depth++;
-        if (ch === ')') depth--;
-        if (/\s/.test(ch) && !depth && token !== '~') {
-            if (token) tokens.push(token);
-            token = '';
-        } else token += ch;
+function argument(expr: TLBMathExpr): string | number {
+    switch (expr.kind) {
+        case 'TLBNumberExpr':
+            return expr.n;
+        case 'TLBVarExpr':
+            return expr.x;
+        case 'TLBUnaryOp':
+            return expr.operation + argument(expr.value);
+        case 'TLBBinaryOp':
+            return `(${argument(expr.left)} ${expr.operation} ${argument(expr.right)})`;
     }
-    const args = tokens.slice(1);
-    const firstOutput = args.findIndex((arg) => arg.startsWith('~'));
-    return args
-        .slice(0, firstOutput < 0 ? args.length : firstOutput)
-        .map((arg) => (/^\d+$/.test(arg) ? Number(arg) : arg));
 }
 
-export function withArguments(runtime: TLBRuntime, cell: Cell, choice: DecodeChoice, args: number[]) {
+const inputs = new WeakMap<TLBConstructor, DecodeChoice['args']>();
+
+function inputArgs(c: TLBConstructor) {
+    const cached = inputs.get(c);
+    if (cached) return cached;
+
+    // The runtime drops the output marker on ~0 and rewrites ~(n + 1) as (~n + 1).
+    const output =
+        c.parameters.length && c.declaration.includes('~')
+            ? ast(c.declaration).declarations[0].combinator.args.findIndex((arg) => arg instanceof NegateExpr)
+            : -1;
+    const args = c.parameters
+        .slice(0, output < 0 ? undefined : output)
+        .map(({ paramExpr, variable }) => (paramExpr ? argument(paramExpr) : variable.name));
+    inputs.set(c, args);
+    return args;
+}
+
+export function withArguments(runtime: TLBRuntime<TypedCell>, cell: Cell, choice: DecodeChoice, args: number[]) {
     const decoded = runtime.decodeCell(cell, { rootType: choice.root, args, exact: true });
     if (!runtime.encodeCell(decoded).equals(cell)) {
         throw new Error('The arguments do not match this cell');
@@ -37,7 +45,7 @@ export function withArguments(runtime: TLBRuntime, cell: Cell, choice: DecodeCho
     return decoded;
 }
 
-export function decodeChoices(runtime: TLBRuntime, cell: Cell): DecodeChoice[] {
+export function decodeChoices(runtime: TLBRuntime<TypedCell>, cell: Cell): DecodeChoice[] {
     const choices: DecodeChoice[] = [];
     const pending: DecodeChoice[] = [];
     const taggedErrors: Error[] = [];

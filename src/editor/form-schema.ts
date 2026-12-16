@@ -21,8 +21,8 @@ export interface FormSchema extends JSONSchemaObject {
 
 export function tlbFormSchema<T>(runtime: TLBRuntime<T>, options: TypeExportOptions): FormSchema {
     const schema: FormSchema = runtime.toJSONSchema(options);
-    const chains = byteChainFields(runtime);
     const graph = resolveTypeGraph(runtime.getTypes(), runtime.lastTypeName, options, runtime.config.autoText);
+    const chains = byteChainFields(runtime, graph);
     for (const [name, type] of graph.types) {
         const node = schema.definitions?.[name];
         if (!node) continue;

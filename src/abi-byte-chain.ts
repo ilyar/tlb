@@ -83,10 +83,10 @@ type Chain = { ref: Slice | { $: 'Chunk'; data: Slice; next: Chain } };
 function hex(chain: Chain): string {
     const chunks: Buffer[] = [];
     while (!(chain.ref instanceof Slice)) {
-        chunks.push(chain.ref.data.clone().loadBuffer(127));
+        chunks.push(chain.ref.data.preloadBuffer(127));
         chain = chain.ref.next;
     }
-    chunks.push(chain.ref.clone().loadBuffer(chain.ref.remainingBits / 8));
+    chunks.push(chain.ref.preloadBuffer(chain.ref.remainingBits / 8));
     return Buffer.concat(chunks).toString('hex');
 }
 

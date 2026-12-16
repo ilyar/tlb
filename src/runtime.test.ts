@@ -17,7 +17,7 @@ test('decodes Buffer and byte views using their declared bounds', () => {
 });
 
 test('exact decoding rejects trailing bits and refs and skips partial root matches', () => {
-    const withRef = beginCell().storeSlice(cell.beginParse()).storeRef(cell).endCell();
+    const withRef = cell.asBuilder().storeRef(cell).endCell();
     for (const input of [cell, withRef]) {
         expect(runtime.decodeCell(input).kind).toBe('Short');
         expect(() => runtime.decodeCell(input, { rootType: 'Short', exact: true })).toThrow(TLBDataError);

@@ -41,7 +41,7 @@ test.each([decodeTlb, decodeShareCell])(
         const value: Share = { $: 'Share', schema: { $: 'Schema_tlb', data: '' }, payload: { $: 'Payload_none' } };
         const cell = encodeShareCell(value);
         expect(() => decode(beginCell().storeUint(2, 8).storeSlice(cell.beginParse().skip(8)).endCell())).toThrow();
-        expect(() => decode(beginCell().storeSlice(cell.beginParse()).storeBit(0).endCell())).toThrow();
-        expect(() => decode(beginCell().storeSlice(cell.beginParse()).storeRef(Cell.EMPTY).endCell())).toThrow();
+        expect(() => decode(cell.asBuilder().storeBit(0).endCell())).toThrow();
+        expect(() => decode(cell.asBuilder().storeRef(Cell.EMPTY).endCell())).toThrow();
     },
 );
